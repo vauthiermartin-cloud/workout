@@ -384,14 +384,72 @@ les captures n'illustrent que la structure en blocs de trois.
 
 ---
 
-### Idée — suivi de progression Athlean X (pas un ticket)
-Une fois quelques semaines de reps saisis via F-15 : affichage d'évolution par exercice (sourceId).
-**Depuis F-15**, les reps sont une liste par passage (`{ "A-1.1": [14, 12] }`) : l'évolution
-pourra se lire séance après séance, et d'un tour à l'autre dans une même séance. Forme à définir une fois qu'on a des données réelles à regarder — ne pas spécifier à vide.
+### Retours d'usage du 2026-12-04 — tickets F-20 à F-23
+
+Martin, après plusieurs semaines d'Athlean X (« un banger ») : quatre demandes et un bug
+signalé. Inscrites ici, pas encore traitées.
+
+### F-20 · Bip à mi-exercice — statut : Shipped (2026-12-04) — voir le Log
+
+Un signal quand il reste 30 s sur un exercice de 60 s, en plus du WARNING à 10 s.
+**Martin : même son que le WARNING.** Même garanties que les autres
+signaux de F-12 : une fois par intervalle, jamais rejoué après pause, reprise ou retour
+d'arrière-plan, coupé avec l'interrupteur Son.
 
 ---
 
-**Ordre d'envoi du fil** : F-11 → F-12 → F-12.5 → F-13 → F-14 → F-15 (F-16 à F-19, demandés en cours de route), une étape à la fois avec Claude Code, jamais plusieurs dans la même conversation (règle actée dans `CLAUDE.md`). Indépendant de l'ordre d'envoi
+### F-21 · Temps total écoulé pendant la séance — statut : à envoyer
+
+« Depuis combien de temps je m'entraîne ? » Un compteur global visible dans le chrono Athlean X,
+à côté de la jauge de F-19. [À PRÉCISER : départ au GO du premier exercice ou au début de
+l'échauffement ; le temps en pause compte-t-il ?]
+**Arbitré par Martin (2026-12-04)** : départ au début de l'échauffement s'il y en a un, sinon au
+début de la séance ; la pause gèle le compteur. Discret : la règle « pendant l'effort, nom et
+reps en grand, rien d'autre » vaut pour le Classique ; pour Athlean X, c'est un écart à acter.
+
+---
+
+### F-22 · Lancement rapide, suite décidée après le premier tour — statut : à envoyer (plus gros ticket du lot)
+
+Le mode est choisi **après** le premier tour, plus avant. On lance tout de suite les 15
+exercices + le correctif (16), puis l'écran demande comment enchaîner :
+
+- **Tour complet** — les 16 à nouveau (l'actuel NORMAL) ;
+- **Build / Define** — la sélection de deuxième tour existante (8 exercices, 1 à 2 par bloc) ;
+- **Fast track** — un exercice par bloc, 5 au total, choisis par Martin :
+  [INFORMATION MANQUANTE : l'exercice retenu par bloc, pour A et pour B — liste des choix
+  présentée à Martin le 2026-12-04, réponse attendue] ;
+- **Stop** — séance finie après un tour, on passe aux reps.
+
+Selon Martin, ce lancement rapide **deviendra le mode unique** : le choix NORMAL / BUILD /
+DEFINE avant de lancer disparaîtrait. Conséquences à trancher avant le code :
+le correctif passe en fin de tour 1 dans tous les cas (aujourd'hui il clôt la séance en
+BUILD/DEFINE) ; les durées 34:40 / 26:00 du spec ne sont plus annoncées d'avance ; la fiche
+F-18 et le journal (`mode`) doivent savoir nommer une séance « un tour » ou « fast track ».
+**Martin (2026-12-04) : impacts acceptés.**
+
+---
+
+### F-23 · Progression des reps Athlean X, en graphique — statut : à envoyer
+
+Remplace l'idée « suivi de progression » : il y a maintenant des semaines de reps saisis.
+Revoir ses séances A et B, le nombre de reps par exercice séance après séance, sous forme de
+graphique. **Martin (2026-12-04) : un graphique par exercice, tours additionnés.** Les données existent déjà (`reps` par `sourceId`, une liste par passage).
+
+---
+
+### Vérifié — hip thrust au deuxième tour (2026-12-04)
+
+Signalé par Martin : un hip thrust « qui n'avait rien à faire là » au tour 2 de la séance du
+mardi 2026-12-01. Le code est conforme au spec : le hip thrust (B-1.3) ne peut apparaître au
+tour 2 qu'en **Workout B, NORMAL ou BUILD** — BUILD le sélectionne explicitement
+(`perfect_home_workout_spec_v2.md` §5.2, 2ᵉ de la liste). Jamais en Workout A, jamais en
+DEFINE. [À PRÉCISER : séance jouée mardi ; si c'était B BUILD et qu'il n'y a pas sa place,
+c'est la sélection BUILD de B à changer — le spec dit lui-même qu'elle est « éditable ».]
+
+---
+
+**Ordre d'envoi du fil** : F-11 → F-12 → F-12.5 → F-13 → F-14 → F-15 (F-16 à F-19, demandés en cours de route), puis F-20 → F-21 → F-22 → F-23 (proposé, à confirmer), une étape à la fois avec Claude Code, jamais plusieurs dans la même conversation (règle actée dans `CLAUDE.md`). Indépendant de l'ordre d'envoi
 ci-dessus : les deux fils ne se bloquent pas. Les entrées de Log des deux fils vont dans le `## Log`
 ci-dessous.
 
@@ -1111,3 +1169,24 @@ jauge (tour, exercice, pourcentage, trois segments ; hors séance à 0 % ; pas d
 ENTIER · 10 / 24 », 38 % (592 s sur 1 560) ; récap par bloc sans défilement horizontal ; 11
 tapé au tour 2 du box squat, 22 aux jump squats, 30 au correctif → `{ "A-1.1": [null, 11],
 "A-1.3": [22], "A-6.1": [30] }`.
+
+**2026-12-04 — F-20 · Bip à mi-exercice (fil Athlean X).** Conforme, avec un choix de
+structure : le bip à 30 s est **un quatrième signal, `MI`, qui emprunte le son du WARNING**
+(table `SON_DE` dans `lib/athlean.js`), plutôt qu'un second WARNING. Raison : le WARNING garde
+un seul sens — 10 s de la fin — et tous les tests qui le comptent restent justes. `SONS` reste
+à trois sons, la règle « pas de quatrième son » de F-12 tient : c'est un signal de plus, pas un
+son de plus.
+- **Exercices seulement.** Un bloc libre (échauffement, étirements, 5 min) ne sonne toujours
+  qu'au WARNING : couper cinq minutes à 30 s de la fin n'annoncerait rien.
+- `MI_EXERCICE = 30`, constante. Garde : il ne sonne que si 30 s est plus loin de la fin que le
+  WARNING et plus court que l'étape.
+- Mêmes garanties que les autres signaux, sans code de plus : une fois par intervalle, jamais
+  rejoué après pause ou retour d'arrière-plan, coupé avec l'interrupteur Son (et la vibration
+  avec lui).
+
+**Tests** (382 verts = 379 + 3) : MI à 30 s de la fin, avant le WARNING, une seule fois ; MI
+sonne comme le WARNING et se tait avec lui ; MI ne ressonne pas après une pause qui l'a suivi.
+Le test « une séance entière » compte aussi n MI pour n exercices. Pas de changement d'écran :
+vérification dans le navigateur sans objet (le son n'est pas observable par les outils).
+
+Arbitrages de Martin pris le même jour pour F-21 à F-23, inscrits dans leurs tickets.

@@ -8,7 +8,7 @@
 
 import { describe, it, expect } from "vitest";
 import {
-  RETARD, SONS, WARNING, effet, avancer, demarrer, deroule, dureeTotale, ecran, fini, mettreEnPause,
+  RETARD, SONS, SON_DE, WARNING, MI_EXERCICE, effet, avancer, demarrer, deroule, dureeTotale, ecran, fini, mettreEnPause,
   passer, recommencer, reprendre, restantes, instantane, restaurer, bloc, dureeSeance, progression,
 } from "../src/lib/athlean.js";
 
@@ -73,6 +73,7 @@ describe("signaux", () => {
     expect(compte(emis, "TICK")).toBe(5 * n);
     expect(compte(emis, "GO")).toBe(n);
     expect(compte(emis, "WARNING")).toBe(n);
+    expect(compte(emis, "MI")).toBe(n);
   });
 
   it("WARNING à 10 s de la fin par défaut, à 5 s si on le règle", () => {
@@ -89,6 +90,28 @@ describe("signaux", () => {
     const { run } = jouer(demarrer(e, T0), T0, T0 + 5000 + 50000);
     expect(ecran(run, T0 + 5000 + 50000).restant).toBe(10);
     expect(run.idx).toBe(1);
+  });
+
+  /* F-20 : un bip quand il reste 30 s, du même son que le WARNING. */
+  it("MI à 30 s de la fin de chaque exercice, avant le WARNING, une seule fois", () => {
+    expect(MI_EXERCICE).toBe(30);
+    const { emis } = jouer(demarrer(deroule(noms(1)), T0), T0, T0 + 65000);
+    const exo = emis.filter((s) => s.idx === 1).map((s) => [s.son, s.t - T0]);
+    expect(exo).toEqual([["MI", 5000 + 30000], ["WARNING", 5000 + 50000]]);
+  });
+
+  it("MI sonne comme le WARNING, et se tait avec lui", () => {
+    expect(SON_DE.MI).toBe("WARNING");
+    expect(effet({ son: "MI" }, true)).toBe(SONS.WARNING);
+    expect(effet({ son: "MI" }, false)).toBeNull();
+  });
+
+  it("MI ne ressonne pas après une pause qui l'a suivi", () => {
+    const e = deroule(noms(1));
+    let { run, emis } = jouer(demarrer(e, T0), T0, T0 + 36000);
+    expect(compte(emis, "MI")).toBe(1);
+    run = reprendre(mettreEnPause(run, T0 + 36000), T0 + 100_000);
+    expect(compte(jouer(run, T0 + 100_000, T0 + 130_000).emis, "MI")).toBe(0);
   });
 
   /* La vibration double le son, jamais l'inverse. */

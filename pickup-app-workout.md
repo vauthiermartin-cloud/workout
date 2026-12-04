@@ -244,8 +244,17 @@ Ordre d'envoi : F-11 → F-12 → F-12.5 → F-13 → F-14 → F-15, un ticket p
 - **Le spec Athlean X est l'adaptation de Martin de la version « advanced »** du programme,
   substituts volontaires compris (tranché le 2026-10-26). Les captures de la vidéo originale en
   diffèrent sur 11 mouvements : c'est le spec qui fait foi, ne pas « corriger » vers la vidéo.
-- **Le fil Athlean X est complet.** Reste l'idée du suivi de progression, à spécifier sur des
-  données réelles (voir `idees-perso-backlog.md`).
+- ~~**F-20 · Bip à mi-exercice**~~ **Fait le 2026-12-04.** Un signal `MI` à 30 s de la fin de
+  chaque exercice (pas des blocs libres), qui sonne avec le son du WARNING via `SON_DE` :
+  `SONS` reste à trois sons. 382 tests.
+- **Retours d'usage du 2026-12-04, tickets ouverts** : F-21 temps total écoulé (part de
+  l'échauffement s'il y en a, gelé en pause) ; F-22 lancement rapide, suite choisie après le
+  tour 1 (tour complet / Build-Define / fast track / stop), appelé à devenir le mode unique —
+  attend les exercices fast track de Martin ; F-23 graphique de reps par exercice, tours
+  additionnés (remplace l'idée « suivi de progression »). Le hip thrust signalé au tour 2 est
+  conforme au spec (B NORMAL ou BUILD).
+- **Le socle du fil Athlean X (F-11 à F-19) est complet** ; le suivi de progression est devenu
+  le ticket F-23 (voir `idees-perso-backlog.md`).
 
 **F-10 et F-01 restent en file dans `idees-perso-backlog.md`** : F-11 a été pris avant F-10
 sur demande explicite, les deux fils ne se bloquent pas.

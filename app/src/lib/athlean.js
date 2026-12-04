@@ -24,6 +24,13 @@ export const TRANSITION = 5;
    viendra avec l'écran qui le commande. */
 export const WARNING = 10;
 
+/* F-20 (2026-12-04) : un bip à mi-exercice, quand il reste 30 s. Martin
+   l'a voulu avec le même son que le WARNING ; c'est pourtant un signal à
+   part, MI, pour que le WARNING garde son sens — le seul à 10 s de la fin —
+   et que ses comptes restent justes. Exercices seulement : un bloc libre
+   (échauffement, étirements) ne coupe pas ses cinq minutes en deux. */
+export const MI_EXERCICE = 30;
+
 /* Un signal en retard de plus d'une seconde ne dit plus rien du moment qu'il
    annonçait. Au retour d'arrière-plan, tous ceux qui sont tombés pendant
    l'absence sont donc perdus, sauf ceux de la dernière seconde. */
@@ -57,7 +64,12 @@ export const dureeSeance = (etapes) => dureeTotale(etapes.filter((e) => e.t !== 
    Une frontière entre deux étapes ne porte jamais les signaux des deux : la
    fin d'un exercice est muette, le GO appartient à la transition. */
 function signauxDe(etape, warning) {
-  if (etape.t === "exercice" || etape.t === "bloc") return warning < etape.sec ? [{ son: "WARNING", r: warning }] : [];
+  if (etape.t === "exercice" || etape.t === "bloc") {
+    const s = [];
+    if (etape.t === "exercice" && MI_EXERCICE < etape.sec && MI_EXERCICE > warning) s.push({ son: "MI", r: MI_EXERCICE });
+    if (warning < etape.sec) s.push({ son: "WARNING", r: warning });
+    return s;
+  }
   const s = [];
   for (let r = etape.sec; r >= 1; r--) s.push({ son: "TICK", r });
   s.push({ son: "GO", r: 0 });
@@ -228,7 +240,11 @@ export const SONS = {
   WARNING: { freq: 660,  ms: 260, vibre: [60, 60, 60] },
 };
 
+/* Les signaux qui empruntent le son d'un autre : MI sonne comme le WARNING
+   (Martin, F-20). */
+export const SON_DE = { MI: "WARNING" };
+
 /* Ce que produit un signal selon l'interrupteur de son : le son et sa
    vibration, ou rien. Son coupé, la vibration se tait avec lui — sinon elle
    deviendrait la seule alerte, ce que la règle interdit. */
-export const effet = ({ son }, actif) => (actif ? SONS[son] : null);
+export const effet = ({ son }, actif) => (actif ? SONS[SON_DE[son] || son] : null);
