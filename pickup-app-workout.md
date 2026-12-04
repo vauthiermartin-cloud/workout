@@ -250,9 +250,9 @@ Ordre d'envoi : F-11 → F-12 → F-12.5 → F-13 → F-14 → F-15, un ticket p
 - **Retours d'usage du 2026-12-04, tickets ouverts** : F-21 temps total écoulé (part de
   l'échauffement s'il y en a, gelé en pause) ; F-22 lancement rapide, suite choisie après le
   tour 1 (tour complet / Build-Define / fast track / stop), appelé à devenir le mode unique —
-  attend les exercices fast track de Martin ; F-23 graphique de reps par exercice, tours
+  spec prête, exercices fast track choisis (un par bloc, voir le ticket) ; F-23 graphique de reps par exercice, tours
   additionnés (remplace l'idée « suivi de progression »). Le hip thrust signalé au tour 2 est
-  conforme au spec (B NORMAL ou BUILD).
+  conforme au spec (B NORMAL ou BUILD) ; Martin le garde.
 - **Le socle du fil Athlean X (F-11 à F-19) est complet** ; le suivi de progression est devenu
   le ticket F-23 (voir `idees-perso-backlog.md`).
 

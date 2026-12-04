@@ -409,16 +409,21 @@ reps en grand, rien d'autre » vaut pour le Classique ; pour Athlean X, c'est un
 
 ---
 
-### F-22 · Lancement rapide, suite décidée après le premier tour — statut : à envoyer (plus gros ticket du lot)
+### F-22 · Lancement rapide, suite décidée après le premier tour — statut : Spec prête (plus gros ticket du lot)
 
 Le mode est choisi **après** le premier tour, plus avant. On lance tout de suite les 15
 exercices + le correctif (16), puis l'écran demande comment enchaîner :
 
 - **Tour complet** — les 16 à nouveau (l'actuel NORMAL) ;
 - **Build / Define** — la sélection de deuxième tour existante (8 exercices, 1 à 2 par bloc) ;
-- **Fast track** — un exercice par bloc, 5 au total, choisis par Martin :
-  [INFORMATION MANQUANTE : l'exercice retenu par bloc, pour A et pour B — liste des choix
-  présentée à Martin le 2026-12-04, réponse attendue] ;
+- **Fast track** — un exercice par bloc, 5 au total, choisis par Martin le 2026-12-04 :
+  - **A** : A-1.1 box squat alterné · A-2.1 pompes piquées · A-3.1 squat toucher-talon ·
+    A-4.1 pull-ups · A-5.1 corkscrews ;
+  - **B** : B-1.3 hip thrusts · B-2.1 pompes pieds surélevés · B-3.1 step up haut ·
+    B-4.1 chin-ups · B-5.1 halo abdos.
+
+  Comme les sélections BUILD/DEFINE, ces listes vivent à part du catalogue dans
+  `seancesAthlean.js` (`tour2.FAST` ou équivalent) : on les change sans toucher au reste.
 - **Stop** — séance finie après un tour, on passe aux reps.
 
 Selon Martin, ce lancement rapide **deviendra le mode unique** : le choix NORMAL / BUILD /
@@ -444,8 +449,7 @@ Signalé par Martin : un hip thrust « qui n'avait rien à faire là » au tour 
 mardi 2026-12-01. Le code est conforme au spec : le hip thrust (B-1.3) ne peut apparaître au
 tour 2 qu'en **Workout B, NORMAL ou BUILD** — BUILD le sélectionne explicitement
 (`perfect_home_workout_spec_v2.md` §5.2, 2ᵉ de la liste). Jamais en Workout A, jamais en
-DEFINE. [À PRÉCISER : séance jouée mardi ; si c'était B BUILD et qu'il n'y a pas sa place,
-c'est la sélection BUILD de B à changer — le spec dit lui-même qu'elle est « éditable ».]
+DEFINE. **Martin (2026-12-04) : pas de bug, on le laisse où il est.** Sélection BUILD de B inchangée.
 
 ---
 
