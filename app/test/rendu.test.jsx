@@ -644,6 +644,13 @@ describe("la jauge d'Athlean X", () => {
     expect(h.match(/flex-grow:/g)).toHaveLength(3);
   });
 
+  /* F-21 : le temps total, gelé en pause pour que l'horloge du rendu n'y touche pas. */
+  it("affiche le temps total depuis DÉMARRER, échauffement compris", () => {
+    const t = 300_000 + 5_000 + 30_000;
+    const run = mettreEnPause(avancer(demarrer(etapes, 0), t).run, t);
+    expect(html(<ChronoAthlean etapes={etapes} initial={run} />)).toContain("TOTAL 5:35");
+  });
+
   it("pendant l'échauffement : hors séance, 0 %", () => {
     const h = html(<ChronoAthlean etapes={etapes} initial={demarrer(etapes, 0)} />);
     expect(h).toContain("HORS SÉANCE");
@@ -654,5 +661,6 @@ describe("la jauge d'Athlean X", () => {
     const e = etapesEtirement(etirementSuggere());
     const h = html(<ChronoAthlean etapes={e} initial={demarrer(e, 0)} />);
     expect(h).not.toContain("%");
+    expect(h).not.toContain("TOTAL");
   });
 });

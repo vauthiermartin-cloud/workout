@@ -84,7 +84,19 @@ function signauxDe(etape, warning) {
    du pré-départ sonne sous le doigt — c'est aussi lui qui confirme que le
    son a été déverrouillé. */
 export function demarrer(etapes, now, warning = WARNING) {
-  return { etapes, warning, idx: 0, fin: now + etapes[0].sec * 1000, vu: now - 1, pause: null };
+  return { etapes, warning, idx: 0, fin: now + etapes[0].sec * 1000, vu: now - 1, pause: null, cumul: 0, depuis: now };
+}
+
+/* F-21 (2026-12-04) : le temps passé à s'entraîner, depuis DÉMARRER — donc
+   depuis l'échauffement s'il ouvre la séance, sinon depuis le pré-départ.
+   C'est du temps vécu, pas une position dans le déroulé : PASSER et
+   RECOMMENCER n'y changent rien. La pause le gèle (Martin : « pause =
+   pause »). `cumul` est le temps des tranches actives déjà closes, `depuis`
+   le début de la tranche en cours, `null` en pause. Un run d'avant F-21,
+   repris d'un stockage, n'a ni l'un ni l'autre : il repart de zéro. */
+export function ecoule(run, now) {
+  const cumul = Number(run.cumul) || 0;
+  return run.pause === null && Number.isFinite(run.depuis) ? cumul + Math.max(0, now - run.depuis) : cumul;
 }
 
 export const fini = (run) => run.idx >= run.etapes.length;
@@ -119,14 +131,14 @@ export function avancer(run, now) {
 export function mettreEnPause(run, now) {
   if (run.pause !== null || fini(run)) return run;
   const r = avancer(run, now).run;
-  return fini(r) ? r : { ...r, pause: r.fin - now };
+  return fini(r) ? r : { ...r, pause: r.fin - now, cumul: ecoule(run, now), depuis: null };
 }
 
 /* Reprendre recale l'échéance sur le temps restant exact. `vu` repart de
    l'instant de la reprise : rien d'antérieur ne peut ressonner. */
 export function reprendre(run, now) {
   if (run.pause === null) return run;
-  return { ...run, fin: now + run.pause, vu: now, pause: null };
+  return { ...run, fin: now + run.pause, vu: now, pause: null, depuis: now };
 }
 
 /* Redémarre l'étape `idx` à son plein temps. En pause, elle reste en pause,
@@ -151,7 +163,7 @@ export const recommencer = (run, now) => (fini(run) ? run : relancer(run, run.id
    restait. Ni échéance ni `vu` — ils sont exprimés dans l'horloge monotone,
    qui repart de zéro à chaque chargement et ne voudrait plus rien dire. */
 export const instantane = (run, now) =>
-  ({ idx: run.idx, restant: run.pause !== null ? run.pause : Math.max(0, run.fin - now) });
+  ({ idx: run.idx, restant: run.pause !== null ? run.pause : Math.max(0, run.fin - now), ecoule: ecoule(run, now) });
 
 /* La séance retrouvée, en pause, là où elle a été laissée. Le temps passé
    app fermée ne compte pas : on ne sait pas s'il a été passé à s'entraîner.
@@ -161,7 +173,10 @@ export function restaurer(etapes, snap, now, warning = WARNING) {
   if (!snap || !Number.isInteger(snap.idx) || snap.idx < 0 || snap.idx >= etapes.length) return null;
   const plein = etapes[snap.idx].sec * 1000;
   const restant = Math.min(plein, Math.max(0, Number(snap.restant) || 0));
-  return { etapes, warning, idx: snap.idx, fin: now + restant, vu: now, pause: restant };
+  /* Le temps écoulé reprend où il était : comme le reste, l'app fermée ne
+     compte pas. */
+  const cumul = Math.max(0, Number(snap.ecoule) || 0);
+  return { etapes, warning, idx: snap.idx, fin: now + restant, vu: now, pause: restant, cumul, depuis: null };
 }
 
 /* Ce que l'écran affiche. Le pré-départ et les transitions montrent en grand

@@ -4,7 +4,7 @@ import { mmss } from "../lib/dates.js";
 import { couper, deverrouiller, ton, vibrer } from "../lib/audio.js";
 import {
   WARNING, avancer, demarrer, dureeSeance, dureeTotale, ecran, fini, mettreEnPause, passer,
-  effet, instantane, progression, recommencer, reprendre,
+  effet, ecoule, instantane, progression, recommencer, reprendre,
 } from "../lib/athlean.js";
 
 /* L'horloge du chrono Athlean X : monotone, insensible à un réglage de
@@ -139,6 +139,16 @@ export function ChronoAthlean({ etapes, warning = WARNING, initial = null, onFin
           style={{ fontFamily:MONO, fontSize:10, letterSpacing:".14em", color: son ? C.ash : C.ember }}>
           {son ? "SON ACTIVÉ" : "SON COUPÉ"}
         </button>
+        {/* F-21 : depuis combien de temps tu t'entraînes, échauffement compris,
+            gelé en pause. Écart assumé à « pendant l'effort, rien d'autre » :
+            Martin l'a demandé pour Athlean X, où les séances sont longues.
+            Petit et en haut, il ne dispute rien au nom ni au décompte. Pas pour
+            des étirements seuls : leur chrono repart de zéro, il mentirait. */}
+        {prog && (
+          <span aria-label="Temps total" style={{ color:C.ash, fontVariantNumeric:"tabular-nums" }}>
+            TOTAL {mmss(Math.floor(ecoule(run, now) / 1000))}
+          </span>
+        )}
         {/* Deux temps pour fermer : un doigt qui glisse ne doit pas arrêter la séance. */}
         <button onClick={() => (arme ? onFermer && onFermer() : setArme(true))}
           style={{ fontFamily:MONO, fontSize:10, letterSpacing:".14em", color: arme ? C.ember : C.ash }}>

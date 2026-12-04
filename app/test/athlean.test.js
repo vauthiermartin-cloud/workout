@@ -8,7 +8,7 @@
 
 import { describe, it, expect } from "vitest";
 import {
-  RETARD, SONS, SON_DE, WARNING, MI_EXERCICE, effet, avancer, demarrer, deroule, dureeTotale, ecran, fini, mettreEnPause,
+  RETARD, SONS, SON_DE, WARNING, MI_EXERCICE, effet, ecoule, avancer, demarrer, deroule, dureeTotale, ecran, fini, mettreEnPause,
   passer, recommencer, reprendre, restantes, instantane, restaurer, bloc, dureeSeance, progression,
 } from "../src/lib/athlean.js";
 
@@ -307,9 +307,9 @@ describe("reprise après redémarrage", () => {
 
   it("l'instantané retient l'étape et le temps restant, en marche comme en pause", () => {
     const run = avancer(demarrer(e, T0), T0 + 25_000).run; // 5 s de départ, 20 s du 1er exercice
-    expect(instantane(run, T0 + 25_000)).toEqual({ idx: 1, restant: 40_000 });
+    expect(instantane(run, T0 + 25_000)).toEqual({ idx: 1, restant: 40_000, ecoule: 25_000 });
     const pause = mettreEnPause(run, T0 + 25_000);
-    expect(instantane(pause, T0 + 99_000)).toEqual({ idx: 1, restant: 40_000 });
+    expect(instantane(pause, T0 + 99_000)).toEqual({ idx: 1, restant: 40_000, ecoule: 25_000 });
   });
 
   it("la séance revient en pause, à l'étape et au temps retenus, sans un son", () => {
@@ -412,5 +412,51 @@ describe("progression", () => {
 
   it("des étirements seuls n'ont pas de progression", () => {
     expect(progression([bloc("Étirements", 300, [])], 0, 0)).toBe(null);
+  });
+});
+
+/* F-21 : le temps passé à s'entraîner, depuis DÉMARRER, gelé en pause. */
+describe("temps écoulé", () => {
+  const e = deroule(noms(3));
+
+  it("part de DÉMARRER et suit l'horloge, étapes franchies comprises", () => {
+    const run = demarrer(e, T0);
+    expect(ecoule(run, T0)).toBe(0);
+    const { run: plus } = jouer(run, T0, T0 + 90_000);
+    expect(ecoule(plus, T0 + 90_000)).toBe(90_000);
+  });
+
+  it("compte l'échauffement quand il ouvre la séance", () => {
+    const avec = [bloc("Échauffement", 300, []), ...e];
+    expect(ecoule(avancer(demarrer(avec, T0), T0 + 120_000).run, T0 + 120_000)).toBe(120_000);
+  });
+
+  it("la pause le gèle, la reprise repart de la valeur gelée", () => {
+    let run = mettreEnPause(demarrer(e, T0), T0 + 40_000);
+    expect(ecoule(run, T0 + 500_000)).toBe(40_000);
+    run = reprendre(run, T0 + 500_000);
+    expect(ecoule(run, T0 + 510_000)).toBe(50_000);
+  });
+
+  it("PASSER et RECOMMENCER n'y touchent pas : c'est du temps vécu", () => {
+    let run = demarrer(e, T0);
+    run = passer(passer(run, T0 + 2000), T0 + 3000);
+    run = recommencer(run, T0 + 4000);
+    expect(ecoule(run, T0 + 10_000)).toBe(10_000);
+  });
+
+  it("survit à un redémarrage, l'app fermée ne compte pas", () => {
+    const snap = instantane(avancer(demarrer(e, T0), T0 + 70_000).run, T0 + 70_000);
+    expect(snap.ecoule).toBe(70_000);
+    let run = restaurer(e, snap, 5);
+    expect(ecoule(run, 999_999)).toBe(70_000);
+    run = reprendre(run, 1000);
+    expect(ecoule(run, 4000)).toBe(73_000);
+  });
+
+  it("un instantané d'avant F-21 repart de zéro, sans planter", () => {
+    const run = restaurer(e, { idx: 1, restant: 30_000 }, 0);
+    expect(ecoule(run, 0)).toBe(0);
+    expect(ecoule(reprendre(run, 0), 2000)).toBe(2000);
   });
 });

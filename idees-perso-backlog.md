@@ -398,7 +398,7 @@ d'arrière-plan, coupé avec l'interrupteur Son.
 
 ---
 
-### F-21 · Temps total écoulé pendant la séance — statut : à envoyer
+### F-21 · Temps total écoulé pendant la séance — statut : Shipped (2026-12-04) — voir le Log
 
 « Depuis combien de temps je m'entraîne ? » Un compteur global visible dans le chrono Athlean X,
 à côté de la jauge de F-19. [À PRÉCISER : départ au GO du premier exercice ou au début de
@@ -1194,3 +1194,31 @@ Le test « une séance entière » compte aussi n MI pour n exercices. Pas de ch
 vérification dans le navigateur sans objet (le son n'est pas observable par les outils).
 
 Arbitrages de Martin pris le même jour pour F-21 à F-23, inscrits dans leurs tickets.
+
+**2026-12-04 — F-21 · Temps total écoulé (fil Athlean X).** Conforme aux arbitrages de Martin.
+- **Le temps est vécu, pas déduit du déroulé.** `ecoule(run, now)` dans `lib/athlean.js`,
+  porté par deux champs du run : `cumul` (tranches actives closes) et `depuis` (début de la
+  tranche en cours, `null` en pause). Il part de DÉMARRER — l'échauffement quand il ouvre la
+  séance, le pré-départ sinon — et PASSER / RECOMMENCER n'y touchent pas : sauter un exercice
+  ne retire pas le temps passé.
+- **Pause = pause.** La pause gèle le compteur, la reprise repart de la valeur gelée.
+- **Il survit à un redémarrage.** L'instantané sauvegardé porte `ecoule` ; la reprise
+  restaure le total, en pause, et l'app fermée ne compte pas — même règle que l'étape. Un
+  instantané d'avant F-21 (sans `ecoule`) repart de zéro sans planter.
+- **Une app en arrière-plan, elle, continue de compter** : c'est la règle du moteur Athlean
+  (les échéances continuent de tomber), le total la suit.
+- **Affichage** : « TOTAL 12:34 » au centre de la ligne SON / FERMER, petit, gris. Écart
+  assumé à « pendant l'effort, rien d'autre », que Martin a demandé pour Athlean X. Absent du
+  chrono d'étirements seuls : il repart de zéro après la séance, il mentirait. Au-delà d'une
+  heure, `mmss` affiche « 62:05 ».
+
+**Tests** (389 verts = 382 + 7) : dans `athlean.test.js`, 6 (part de DÉMARRER et suit
+l'horloge ; compte l'échauffement ; pause qui gèle, reprise qui repart ; PASSER et
+RECOMMENCER sans effet ; survie au redémarrage ; instantané d'avant F-21) et l'instantané
+existant qui porte désormais `ecoule` ; de rendu, 1 (TOTAL 5:35 après échauffement,
+pré-départ et 30 s) et l'absence du total sur des étirements seuls.
+
+**Vérifié dans le navigateur**, largeur iPhone, A · BUILD avec échauffement : TOTAL compte
+pendant l'échauffement ; figé à 0:19 pendant 3 s de pause ; 0:21 après 2 s de reprise ;
+inchangé par PASSER ; après rechargement de la page, la reprise revient en pause sur
+« TOTAL 0:29 ».
