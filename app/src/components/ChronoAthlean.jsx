@@ -6,6 +6,7 @@ import {
   WARNING, avancer, demarrer, dureeSeance, dureeTotale, ecran, fini, mettreEnPause, passer,
   effet, ecoule, instantane, progression, prolonger, recommencer, reprendre,
 } from "../lib/athlean.js";
+import { recordPour } from "../lib/progressionAthlean.js";
 
 /* L'horloge du chrono Athlean X : monotone, insensible à un réglage de
    l'heure du téléphone. Le moteur ne lit rien d'autre. */
@@ -22,8 +23,10 @@ function emettre(signal, actif) {
    le sélecteur de mode est l'affaire d'un ticket suivant. `etapes` vient de
    `deroule`. `initial` est un chrono déjà lancé : celui qu'on reprend après
    un redémarrage, ou celui d'un test. `onSauver` reçoit, à chaque seconde
-   affichée et à chaque geste, de quoi le retrouver si l'app est tuée. */
-export function ChronoAthlean({ etapes, warning = WARNING, initial = null, onFin, onFermer, onSauver }) {
+   affichée et à chaque geste, de quoi le retrouver si l'app est tuée.
+   `records` (F-24) : les records par id du spec et par tour, que
+   `records` de `progressionAthlean.js` tire du journal. */
+export function ChronoAthlean({ etapes, warning = WARNING, initial = null, onFin, onFermer, onSauver, records = null }) {
   const [run, setRun] = useState(initial);
   const [now, setNow] = useState(maintenant);
   const [arme, setArme] = useState(false);
@@ -138,6 +141,12 @@ export function ChronoAthlean({ etapes, warning = WARNING, initial = null, onFin
   const accent = travail ? C.rouge : C.bone;
   const restantMs = run.pause !== null ? run.pause : run.fin - now;
   const prog = progression(run.etapes, run.idx, run.etapes[run.idx].sec * 1000 - restantMs);
+  /* F-24 : le record de l'exercice affiché — celui qu'on fait, ou, sur un
+     temps mort, celui qu'il annonce. Le record de son tour. */
+  const etape = run.etapes[run.idx];
+  const cible = etape.t === "exercice" ? etape
+    : etape.t === "bloc" ? null : run.etapes.slice(run.idx + 1).find((x) => x.t === "exercice");
+  const record = recordPour(records, cible);
 
   return (
     <div style={cadre}>
@@ -190,6 +199,16 @@ export function ChronoAthlean({ etapes, warning = WARNING, initial = null, onFin
           lineHeight:.95, color:C.bone }}>
           {v.titre.toUpperCase()}
         </div>
+        {/* F-24 : le plus haut déjà atteint, un objectif pour la minute.
+            Écart assumé à « pendant l'effort, nom et reps, rien d'autre »,
+            demandé par Martin pour Athlean X, comme le TOTAL de F-21. Petit,
+            sous le nom ; rien quand l'exercice n'a jamais été noté. */}
+        {record !== null && (
+          <div aria-label="Record" style={{ fontFamily:MONO, fontSize:12, letterSpacing:".14em", color:C.ash, marginTop:10,
+            fontVariantNumeric:"tabular-nums" }}>
+            RECORD <span style={{ color:C.rouge, fontWeight:700 }}>{record}</span>
+          </div>
+        )}
         {v.sous && (
           <div style={{ fontFamily:MONO, fontSize:10, letterSpacing:".14em", color:C.ash, marginTop:8 }}>
             {v.sous.toUpperCase()}

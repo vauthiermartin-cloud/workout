@@ -3,7 +3,7 @@
    et 0 veut dire « pas fait » (révision de Martin, 2026-12-04). */
 
 import { describe, it, expect } from "vitest";
-import { fait, tours, seancesDu, pointsDe, ecart, progressionAthlean, geometrie } from "../src/lib/progressionAthlean.js";
+import { fait, tours, seancesDu, pointsDe, ecart, progressionAthlean, geometrie, records, recordPour } from "../src/lib/progressionAthlean.js";
 import { entreeAthlean } from "../src/lib/journalAthlean.js";
 
 describe("les deux tours d'une séance", () => {
@@ -108,5 +108,34 @@ describe("la géométrie de la courbe", () => {
     const g = geometrie([pt(20, 10), pt(15)], { largeur: 300, hauteur: 64, marge: 14 });
     expect(g.map((p) => [p.y1, p.y2])).toEqual([[14, 50], [32, null]]);
     expect(geometrie([])).toEqual([]);
+  });
+});
+
+/* F-24 : le record affiché pendant l'exercice, un par tour. */
+describe("les records du chrono", () => {
+  /* Les V-ups genoux fléchis de Martin (B-5.2), export du 2026-12-04. */
+  const j = [
+    entreeAthlean("2026-11-13", "B", "BUILD", { "B-5.2": [25, 45] }),
+    entreeAthlean("2026-11-20", "B", "BUILD", { "B-5.2": [30, 30], "B-6.1": [30] }),
+    entreeAthlean("2026-12-03", "B", "BUILD", { "B-5.2": [40, 0], "B-6.1": [0] }),
+    entreeAthlean("2026-12-04", "A", "UN_TOUR", { "A-1.1": [26] }),
+  ];
+  const r = records(j);
+  it("un record par tour, le 0 n'en fait pas", () => {
+    expect(r["B-5.2"]).toEqual({ tour1: 40, tour2: 45 });
+    expect(r["B-6.1"]).toEqual({ tour1: 30, tour2: null });
+    expect(r["A-1.1"]).toEqual({ tour1: 26, tour2: null });
+    expect(records([])).toEqual({});
+  });
+  it("le tour 1 lit le record du tour 1, le tour 2 celui du tour 2", () => {
+    expect(recordPour(r, { t: "exercice", sourceId: "B-5.2", phase: "round1" })).toBe(40);
+    expect(recordPour(r, { t: "exercice", sourceId: "B-5.2", phase: "round2" })).toBe(45);
+    expect(recordPour(r, { t: "exercice", sourceId: "B-6.1", phase: "finisher" })).toBe(30);
+  });
+  it("rien quand il n'y a pas de record à montrer", () => {
+    expect(recordPour(r, { t: "exercice", sourceId: "B-6.1", phase: "round2" })).toBeNull();
+    expect(recordPour(r, { t: "exercice", sourceId: "B-1.1", phase: "round1" })).toBeNull();
+    expect(recordPour(r, { t: "transition" })).toBeNull();
+    expect(recordPour(null, { t: "exercice", sourceId: "B-5.2", phase: "round1" })).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { C, DISPLAY, MONO } from "./lib/theme.js";
 import { store, readJson, K_LOG, K_SET, K_BAK, K_RUN, K_ATHLEAN, K_ATHLEAN_RUN } from "./lib/store.js";
 import { entreeAthlean, entreeValide, dernierWorkout, workoutPropose, fusionner, joursEntraines, repriseAthlean, completer } from "./lib/journalAthlean.js";
@@ -41,6 +41,7 @@ import { Revoir } from "./components/Revoir.jsx";
 import { ChoixMode, EntreeAthlean, RepriseAthlean, EtirementsAthlean, SaisieReps, SuiteAthlean } from "./components/Mode.jsx";
 import { ChronoAthlean } from "./components/ChronoAthlean.jsx";
 import { ProgressionAthlean } from "./components/ProgressionAthlean.jsx";
+import { records as recordsAthlean } from "./lib/progressionAthlean.js";
 import { MODE_PAR_DEFAUT } from "./data/modes.js";
 
 export default function App() {
@@ -183,6 +184,9 @@ export default function App() {
      message de la fiche du jour, lui, parle du journal Classique seul : une
      séance Athlean X ne fait pas croire que le thème du jour a été joué. */
   const joursFaits = joursEntraines(log, athlean);
+  /* F-24 : les records par tour, pour le chrono Athlean X. Relus du journal
+     à chaque rendu : la séance en cours n'y est écrite qu'à sa fin. */
+  const axRecords = useMemo(() => recordsAthlean(athlean), [athlean]);
   const last28 = joursFaits.filter((e) => daysBetween(fromIso(e.d), today) < 28).length;
   const suggested = LEVELS.slice().reverse().find((l) => last28 >= l.need).id;
   const monthCount = joursFaits.filter((e) => {
@@ -860,7 +864,7 @@ export default function App() {
             </EntreeAthlean>
             )}
             {axEtapes && (
-              <ChronoAthlean etapes={axEtapes} initial={axInitial} onSauver={sauverAthlean}
+              <ChronoAthlean etapes={axEtapes} initial={axInitial} onSauver={sauverAthlean} records={axRecords}
                 onFermer={fermerAthlean} onFin={() => finirAthlean()} />
             )}
             {axEtapes && axChoix && axCourante && (

@@ -26,6 +26,7 @@ import { C } from "../src/lib/theme.js";
 import { etapesAthlean, etirementSuggere, etapesEtirement } from "../src/data/seancesAthlean.js";
 import { ChronoAthlean } from "../src/components/ChronoAthlean.jsx";
 import { ProgressionAthlean, CourbeReps } from "../src/components/ProgressionAthlean.jsx";
+import { records } from "../src/lib/progressionAthlean.js";
 import { entreeAthlean } from "../src/lib/journalAthlean.js";
 import { deroule, demarrer, avancer, mettreEnPause } from "../src/lib/athlean.js";
 import { MODES, MODE_PAR_DEFAUT } from "../src/data/modes.js";
@@ -741,5 +742,33 @@ describe("la progression des reps d'Athlean X", () => {
   it("un journal sans séance du workout le dit", () => {
     expect(html(<ProgressionAthlean entrees={journal.slice(0, 1)} initial="B" />))
       .toContain("Aucune séance du workout B pour l'instant.");
+  });
+});
+
+/* F-24 : le record du tour pendant l'exercice, et sur le temps mort qui
+   l'annonce. Run gelé en pause pour que l'horloge du rendu n'y touche pas. */
+describe("le record dans le chrono Athlean X", () => {
+  const etapes = etapesAthlean("B", "NORMAL");
+  const recs = records([entreeAthlean("2026-12-03", "B", "BUILD", { "B-5.2": [40, 45], "B-1.1": [20, 0] })]);
+  const a = (i, dans = 1000) => {
+    const t = etapes.slice(0, i).reduce((s, e) => s + e.sec * 1000, 0) + dans;
+    return mettreEnPause(avancer(demarrer(etapes, 0), t).run, t);
+  };
+  const rang = (sourceId, phase) => etapes.findIndex((e) => e.sourceId === sourceId && e.phase === phase);
+  const rendu = (i) => html(<ChronoAthlean etapes={etapes} initial={a(i)} records={recs} />);
+
+  it("au tour 1 le record du tour 1, au tour 2 celui du tour 2", () => {
+    expect(rendu(rang("B-5.2", "round1"))).toMatch(/RECORD <span[^>]*>40<\/span>/);
+    expect(rendu(rang("B-5.2", "round2"))).toMatch(/RECORD <span[^>]*>45<\/span>/);
+  });
+  it("la transition annonce le record de l'exercice qui vient", () => {
+    const i = rang("B-5.2", "round1") - 1;
+    expect(etapes[i].t).toBe("transition");
+    expect(rendu(i)).toMatch(/RECORD <span[^>]*>40<\/span>/);
+  });
+  it("rien sans record : jamais noté, tour 2 noté 0, ou pas de journal", () => {
+    expect(rendu(rang("B-1.2", "round1"))).not.toContain("RECORD");
+    expect(rendu(rang("B-1.1", "round2"))).not.toContain("RECORD");
+    expect(html(<ChronoAthlean etapes={etapes} initial={a(rang("B-5.2", "round1"))} />)).not.toContain("RECORD");
   });
 });

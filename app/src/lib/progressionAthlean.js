@@ -103,3 +103,35 @@ export function geometrie(points, { largeur = 300, hauteur = 64, marge = 14 } = 
     : max === min ? hauteur / 2 : hauteur - marge - ((v - min) * (hauteur - 2 * marge)) / (max - min));
   return points.map((p, i) => ({ ...p, x: x(i), y1: y(p.tour1), y2: y(p.tour2) }));
 }
+
+/* Les records, pour le chrono (F-24, Martin, 2026-12-04) : pendant
+   l'exercice, le plus haut déjà atteint donne un objectif pour la minute.
+   **Un record par tour** — frais contre frais, fatigué contre fatigué : au
+   tour 1 le meilleur tour 1, au tour 2 le meilleur tour 2. Même lecture
+   que la courbe : 0 = pas fait, il ne fait pas de record. Toutes les
+   séances du journal, A et B : l'id du spec porte déjà son workout.
+     { "B-5.2": { tour1: 40, tour2: 45 } } */
+export function records(entrees) {
+  const r = {};
+  (entrees || []).filter(entreeValide).forEach((e) => {
+    Object.entries(e.reps || {}).forEach(([id, liste]) => {
+      const t = tours(liste);
+      if (!t) return;
+      const cur = r[id] || (r[id] = { tour1: null, tour2: null });
+      if (t.tour1 !== null && (cur.tour1 === null || t.tour1 > cur.tour1)) cur.tour1 = t.tour1;
+      if (t.tour2 !== null && (cur.tour2 === null || t.tour2 > cur.tour2)) cur.tour2 = t.tour2;
+    });
+  });
+  return r;
+}
+
+/* Le record d'une étape d'exercice du chrono, ou null. La phase dit le
+   tour : `round2` est le tour 2, tout le reste le tour 1 — y compris le
+   correctif qui clôturait les séances BUILD et DEFINE d'avant F-22, joué
+   une seule fois. */
+export function recordPour(recs, etape) {
+  if (!recs || !etape || etape.t !== "exercice" || !etape.sourceId) return null;
+  const r = recs[etape.sourceId];
+  if (!r) return null;
+  return etape.phase === "round2" ? r.tour2 : r.tour1;
+}

@@ -448,6 +448,16 @@ fait »**. Voir le Log.
 
 ---
 
+### F-24 · Le record pendant l'exercice — statut : Shipped (2026-12-04) — voir le Log
+
+Demandé par Martin après F-23 : « pendant l'exo, mets-moi le max rep déjà atteint, ça me
+donne un objectif pendant la minute ». **Martin (2026-12-04)** : un record par tour (au tour 1
+le meilleur tour 1, au tour 2 le meilleur tour 2) ; « RECORD 40 » en petit sous le nom, rien
+quand l'exercice n'a jamais été noté ; codé dans la même conversation que F-23, exception
+assumée à la règle d'un ticket par conversation.
+
+---
+
 ### Vérifié — hip thrust au deuxième tour (2026-12-04)
 
 Signalé par Martin : un hip thrust « qui n'avait rien à faire là » au tour 2 de la séance du
@@ -458,7 +468,7 @@ DEFINE. **Martin (2026-12-04) : pas de bug, on le laisse où il est.** Sélectio
 
 ---
 
-**Ordre d'envoi du fil** : F-11 → F-12 → F-12.5 → F-13 → F-14 → F-15 (F-16 à F-19, demandés en cours de route), puis F-20 → F-21 → F-22 → F-23, une étape à la fois avec Claude Code, jamais plusieurs dans la même conversation (règle actée dans `CLAUDE.md`). Indépendant de l'ordre d'envoi
+**Ordre d'envoi du fil** : F-11 → F-12 → F-12.5 → F-13 → F-14 → F-15 (F-16 à F-19, demandés en cours de route), puis F-20 → F-21 → F-22 → F-23 (F-24 demandé en cours de route), une étape à la fois avec Claude Code, jamais plusieurs dans la même conversation (règle actée dans `CLAUDE.md`). Indépendant de l'ordre d'envoi
 ci-dessus : les deux fils ne se bloquent pas. Les entrées de Log des deux fils vont dans le `## Log`
 ci-dessous.
 
@@ -1336,3 +1346,34 @@ n'a pas d'anneau.
 injectées puis retirées : box squat 15 · 20 · 20 · 25 · 26 · 18 · 18 · 22 · 26, +4, anneaux
 autour des points à égalité et seuls à 20 le 16/11 ; « 10 séances du workout A, 9 avec des
 reps » ; aucune erreur console.
+
+**2026-12-04 — F-24 · Le record pendant l'exercice (fil Athlean X).** Demandé par Martin
+après F-23, **codé dans la même conversation à sa demande explicite** : exception à la règle
+d'un ticket par conversation, comme F-12.5 à F-14.
+- **Un record par tour** (Martin) : au tour 1 le meilleur tour 1, au tour 2 le meilleur tour
+  2 — frais contre frais, fatigué contre fatigué. Le tour se lit à la phase de l'étape :
+  `round2` est le tour 2, tout le reste le tour 1 (le correctif de fin des BUILD/DEFINE
+  d'avant F-22 compris, joué une fois). Même lecture que F-23 : **0 = pas fait**, il ne fait
+  pas de record. Toutes les séances A et B : l'id du spec porte son workout.
+- **Où** : « RECORD 40 » sous le nom de l'exercice, petit, gris, chiffre en rouge. Aussi sur
+  le pré-départ et les transitions, pour l'exercice qu'ils annoncent : l'objectif se lit avant
+  le GO. Rien pendant l'échauffement ni sur un bloc libre, rien sans record. **Écart assumé à
+  « pendant l'effort, nom et reps, rien d'autre »**, comme le TOTAL de F-21 : demandé par
+  Martin, propre à Athlean X.
+- **Le record ne bouge pas pendant la séance** : la séance en cours ne s'écrit au journal qu'à
+  la fin du chrono. Battre son record se verra à la séance suivante.
+- **Code** : `records(entrees)` et `recordPour(recs, etape)` dans
+  `app/src/lib/progressionAthlean.js`, prop `records` de `ChronoAthlean`, calculée dans `App`
+  (`useMemo` sur le journal). Un chrono sans `records` (étirements, tests) n'affiche rien.
+
+**Tests** (426 verts = 420 + 6). `progressionAthlean.test.js`, 3 : record par tour sur les
+V-ups de Martin (B-5.2 : 40 au tour 1, 45 au tour 2), 0 sans record ; lecture par phase,
+correctif de fin compris ; rien sur une transition, un exercice jamais noté, sans records.
+Rendu, 3 : RECORD 40 au tour 1 et 45 au tour 2 sur la vraie séance B NORMAL ; la transition
+annonce le record de l'exercice qui vient ; rien pour un exercice jamais noté, un tour 2 noté
+0, ou un chrono sans journal.
+
+**Vérifié dans le navigateur**, largeur iPhone, journal de test injecté puis retiré : B lancé
+sans échauffement, « RECORD 20 » sous le pont ischio-jambiers glissant (B-1.1, 20 et 15 au
+tour 1), puis sur la transition qui annonce la marche en pont ; séance fermée sans rien
+écrire, aucune erreur console.
