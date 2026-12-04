@@ -691,13 +691,14 @@ describe("la jauge d'Athlean X", () => {
 });
 
 /* La progression des reps d'Athlean X (F-23), section rouge de SUIVI : un
-   graphique par exercice, tours additionnés. Peu de reps saisis encore —
-   elle doit se lire avec un à trois points et des séances sans reps. */
+   graphique par exercice, le tour 1 en courbe, le tour 2 quand il a été
+   fait, 0 = pas fait. Elle doit se lire avec un à trois points et des
+   séances sans reps. */
 describe("la progression des reps d'Athlean X", () => {
   const journal = [
     entreeAthlean("2026-11-20", "A", "BUILD", { "A-1.1": [14, 12] }),
     entreeAthlean("2026-11-24", "A", "UN_TOUR", {}),
-    entreeAthlean("2026-11-26", "A", "FAST", { "A-1.1": [15, null] }),
+    entreeAthlean("2026-11-26", "A", "BUILD", { "A-1.1": [15, 0] }),
     entreeAthlean("2026-12-01", "A", "NORMAL", { "A-1.1": [16, 15] }),
     entreeAthlean("2026-12-02", "B", "UN_TOUR", {}),
   ];
@@ -705,7 +706,6 @@ describe("la progression des reps d'Athlean X", () => {
   it("s'ouvre sur le dernier workout joué, rangé par bloc comme la fiche, en rouge", () => {
     const h = html(<ProgressionAthlean entrees={journal} />);
     expect(h).toContain("ATHLEAN X · TES REPS");
-    expect(h).toContain('aria-pressed="true"');
     expect(h).toMatch(/aria-pressed="true"[^>]*>WORKOUT B/);
     expect(h).toContain("univers-athlean");
     expect(h).toContain(C.rouge);
@@ -714,28 +714,28 @@ describe("la progression des reps d'Athlean X", () => {
     expect(h).not.toContain("<svg");
   });
 
-  it("additionne les tours et trace un point par séance notée", () => {
+  it("trace le tour 1 en courbe et le tour 2 seulement là où il a été fait", () => {
     const h = html(<ProgressionAthlean entrees={journal} initial="A" />);
-    expect(h).toContain("4 séances du workout A, 3 avec des reps. Un point par séance, tours additionnés.");
+    expect(h).toContain("4 séances du workout A, 3 avec des reps. La courbe suit le tour 1");
     expect(h).toContain("1 · SQUAT");
     expect(h).toContain("6 · CORRECTIF");
-    expect(h).toContain("Reps par séance : 26, 15, 31");
-    /* Un point par séance, plein à deux passages, creux à un seul. */
-    expect(h.match(/data-passages="2"/g)).toHaveLength(2);
-    expect(h.match(/data-passages="1"/g)).toHaveLength(1);
-    expect(h).toContain("+16");
+    expect(h).toContain("Tour 1 par séance : 14, 15, 16");
+    expect(h.match(/data-tour="1"/g)).toHaveLength(3);
+    /* Le tour 2 noté 0 le 26/11 n'a pas de point. */
+    expect(h.match(/data-tour="2"/g)).toHaveLength(2);
+    expect(h).toContain("+1");
     expect(h).toContain("20/11");
     expect(h).toContain("01/12");
-    /* Les quinze autres exercices disent qu'ils n'ont rien. */
     expect(h.match(/PAS ENCORE NOTÉ/g)).toHaveLength(15);
     expect(h.match(/<svg/g)).toHaveLength(1);
   });
 
   it("un seul point se lit : sa valeur, sa date, pas de ligne", () => {
-    const h = html(<CourbeReps points={[{ date: "2026-12-04", mode: "FAST", total: 12, passages: 1 }]} />);
+    const h = html(<CourbeReps points={[{ date: "2026-12-04", mode: "FAST", tour1: 12, tour2: null }]} />);
     expect(h).toContain(">12</text>");
     expect(h).toContain("04/12");
     expect(h).not.toContain("<polyline");
+    expect(h).not.toContain('data-tour="2"');
   });
 
   it("un journal sans séance du workout le dit", () => {

@@ -1,21 +1,28 @@
 /* La progression des reps d'Athlean X (F-23) : un graphique par exercice,
-   tours additionnés, séance après séance. */
+   séance après séance — le tour 1 en courbe, le tour 2 quand il a été fait,
+   et 0 veut dire « pas fait » (révision de Martin, 2026-12-04). */
 
 import { describe, it, expect } from "vitest";
-import { totalPassages, seancesDu, pointsDe, ecart, progressionAthlean, geometrie } from "../src/lib/progressionAthlean.js";
+import { fait, tours, seancesDu, pointsDe, ecart, progressionAthlean, geometrie } from "../src/lib/progressionAthlean.js";
 import { entreeAthlean } from "../src/lib/journalAthlean.js";
 
-describe("les tours additionnés", () => {
-  it("additionne les passages notés et ignore les vides", () => {
-    expect(totalPassages([14, 12])).toEqual({ total: 26, passages: 2 });
-    expect(totalPassages([14, null])).toEqual({ total: 14, passages: 1 });
-    expect(totalPassages([null, 9])).toEqual({ total: 9, passages: 1 });
+describe("les deux tours d'une séance", () => {
+  it("le premier passage est le tour 1, le second le tour 2", () => {
+    expect(tours([14, 12])).toEqual({ tour1: 14, tour2: 12 });
+    expect(tours([40])).toEqual({ tour1: 40, tour2: null });
   });
-  it("un zéro est une mesure, une liste vide ou absente n'en est pas une", () => {
-    expect(totalPassages([0])).toEqual({ total: 0, passages: 1 });
-    expect(totalPassages([null, null])).toBeNull();
-    expect(totalPassages([])).toBeNull();
-    expect(totalPassages(undefined)).toBeNull();
+  it("0 veut dire pas fait, comme un vide", () => {
+    expect(fait(0)).toBeNull();
+    expect(fait(null)).toBeNull();
+    expect(fait(7)).toBe(7);
+    expect(tours([26, 0])).toEqual({ tour1: 26, tour2: null });
+    expect(tours([null, 9])).toEqual({ tour1: null, tour2: 9 });
+  });
+  it("aucun tour fait, pas de point", () => {
+    expect(tours([0])).toBeNull();
+    expect(tours([null, 0])).toBeNull();
+    expect(tours([])).toBeNull();
+    expect(tours(undefined)).toBeNull();
   });
 });
 
@@ -35,23 +42,27 @@ describe("les séances d'un workout", () => {
 });
 
 describe("les points d'un exercice", () => {
+  /* Le box squat alterné de Martin, export du 2026-12-04 : des tours 2
+     notés 0 quand ils n'ont pas été faits. */
   const j = [
-    entreeAthlean("2026-11-20", "A", "BUILD", { "A-1.1": [14, 12] }),
-    entreeAthlean("2026-11-24", "A", "UN_TOUR", {}),
-    entreeAthlean("2026-11-26", "A", "FAST", { "A-1.1": [15, null], "A-2.1": [10, 9] }),
-    entreeAthlean("2026-12-01", "A", null, { "A-1.1": [null, null] }),
+    entreeAthlean("2026-11-16", "A", "BUILD", { "A-1.1": [26, 20] }),
+    entreeAthlean("2026-11-19", "A", "BUILD", { "A-1.1": [18, 0], "A-5.2": [30] }),
+    entreeAthlean("2026-11-24", "A", "BUILD", { "A-1.1": [18, 18], "A-5.2": [0] }),
+    entreeAthlean("2026-11-26", "A", "UN_TOUR", {}),
+    entreeAthlean("2026-12-02", "A", "BUILD", { "A-1.1": [26, 0], "A-5.2": [28] }),
   ];
-  it("une séance sans reps pour l'exercice ne donne pas de point, pas de zéro inventé", () => {
-    const pts = pointsDe(seancesDu(j, "A"), "A-1.1");
-    expect(pts).toEqual([
-      { date: "2026-11-20", mode: "BUILD", total: 26, passages: 2 },
-      { date: "2026-11-26", mode: "FAST", total: 15, passages: 1 },
-    ]);
+  const s = seancesDu(j, "A");
+  it("le tour 1 à chaque séance, le tour 2 seulement s'il a été fait", () => {
+    expect(pointsDe(s, "A-1.1").map((p) => [p.tour1, p.tour2])).toEqual([[26, 20], [18, null], [18, 18], [26, null]]);
   });
-  it("l'écart compare le dernier point au précédent", () => {
-    expect(ecart(pointsDe(seancesDu(j, "A"), "A-1.1"))).toBe(-11);
-    expect(ecart(pointsDe(seancesDu(j, "A"), "A-2.1"))).toBeNull();
-    expect(ecart([])).toBeNull();
+  it("un exercice fait à aucun tour ne donne pas de point, pas de zéro inventé", () => {
+    expect(pointsDe(s, "A-5.2").map((p) => p.tour1)).toEqual([30, 28]);
+  });
+  it("l'écart compare les deux derniers tours 1", () => {
+    expect(ecart(pointsDe(s, "A-1.1"))).toBe(8);
+    expect(ecart(pointsDe(s, "A-5.2"))).toBe(-2);
+    expect(ecart([{ tour1: 5, tour2: null }])).toBeNull();
+    expect(ecart([{ tour1: 5, tour2: null }, { tour1: null, tour2: 4 }])).toBeNull();
   });
 });
 
@@ -61,13 +72,14 @@ describe("l'écran d'un workout", () => {
     expect(p.blocs).toHaveLength(6);
     expect(p.blocs.flatMap((b) => b.exercices)).toHaveLength(16);
     const chin = p.blocs[3].exercices.find((x) => x.sourceId === "B-4.1");
-    expect(chin.points).toEqual([{ date: "2026-12-01", mode: "NORMAL", total: 14, passages: 2 }]);
+    expect(chin.points).toEqual([{ date: "2026-12-01", mode: "NORMAL", tour1: 8, tour2: 6 }]);
+    expect(chin.dernier).toBe(8);
     expect(p.blocs[5].exercices[0].sourceId).toBe("B-6.1");
   });
-  it("compte les séances et celles qui ont des reps", () => {
+  it("compte les séances et celles qui ont des reps, un 0 seul n'en est pas", () => {
     const j = [
       entreeAthlean("2026-12-01", "A", "NORMAL", {}),
-      entreeAthlean("2026-12-03", "A", "FAST", { "A-1.1": [null] }),
+      entreeAthlean("2026-12-03", "A", "FAST", { "A-1.1": [null], "A-6.1": [0] }),
       entreeAthlean("2026-12-04", "A", "FAST", { "A-1.1": [12] }),
     ];
     const p = progressionAthlean(j, "A");
@@ -77,24 +89,24 @@ describe("l'écran d'un workout", () => {
   it("un journal vide donne des blocs sans points, un workout inconnu rien", () => {
     const p = progressionAthlean([], "A");
     expect(p.seances).toBe(0);
-    expect(p.blocs.every((b) => b.exercices.every((x) => x.points.length === 0))).toBe(true);
+    expect(p.blocs.every((b) => b.exercices.every((x) => x.points.length === 0 && x.dernier === null))).toBe(true);
     expect(progressionAthlean([], "C")).toBeNull();
   });
 });
 
 describe("la géométrie de la courbe", () => {
-  const pt = (total) => ({ total, passages: 1 });
+  const pt = (tour1, tour2 = null) => ({ tour1, tour2 });
   it("un point seul se pose au centre", () => {
-    expect(geometrie([pt(10)], { largeur: 300, hauteur: 64 })).toMatchObject([{ x: 150, y: 32 }]);
+    expect(geometrie([pt(10)], { largeur: 300, hauteur: 64 })).toMatchObject([{ x: 150, y1: 32, y2: null }]);
   });
-  it("des totaux égaux se posent à mi-hauteur, à pas égaux", () => {
-    const g = geometrie([pt(5), pt(5), pt(5)], { largeur: 300, hauteur: 64, marge: 14 });
-    expect(g.map((p) => p.y)).toEqual([32, 32, 32]);
+  it("des valeurs égales se posent à mi-hauteur, à pas égaux", () => {
+    const g = geometrie([pt(5), pt(5, 5), pt(5)], { largeur: 300, hauteur: 64, marge: 14 });
+    expect(g.map((p) => p.y1)).toEqual([32, 32, 32]);
     expect(g.map((p) => p.x)).toEqual([14, 150, 286]);
   });
-  it("le plus haut total en haut, le plus bas en bas, dans les marges", () => {
-    const g = geometrie([pt(10), pt(20), pt(15)], { largeur: 300, hauteur: 64, marge: 14 });
-    expect(g.map((p) => p.y)).toEqual([50, 14, 32]);
+  it("l'échelle couvre les deux tours : le plus haut en haut, le plus bas en bas", () => {
+    const g = geometrie([pt(20, 10), pt(15)], { largeur: 300, hauteur: 64, marge: 14 });
+    expect(g.map((p) => [p.y1, p.y2])).toEqual([[14, 50], [32, null]]);
     expect(geometrie([])).toEqual([]);
   });
 });

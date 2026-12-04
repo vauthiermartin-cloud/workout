@@ -442,6 +442,9 @@ Revoir ses séances A et B, le nombre de reps par exercice séance après séanc
 graphique. **Martin (2026-12-04) : un graphique par exercice, tours additionnés.** Les données existent déjà (`reps` par `sourceId`, une liste par passage).
 **Martin (2026-12-04), au lancement du ticket** : l'écran vit dans SUIVI, en section rouge, avec un
 sélecteur A / B ; les seize exercices empilés par bloc comme la fiche, on fait défiler.
+**Révisé par Martin le même jour, sur ses données réelles** : plus de tours additionnés. La
+courbe suit le **tour 1**, le tour 2 s'ajoute quand il a été fait ; **un 0 veut dire « pas
+fait »**. Voir le Log.
 
 ---
 
@@ -1298,3 +1301,38 @@ creux, +16, dates, 15 « PAS ENCORE NOTÉ » ; un point seul sans ligne ; workou
 preview puis retiré : SUIVI s'ouvre sur WORKOUT B (dernier joué) ; WORKOUT A → « 3 séances du
 workout A, 3 avec des reps » ; box squat alterné 26 → 15 (point creux, fast track) → 31, +16 ;
 un point seul centré à 38 pour le squat 1½ ; aucune erreur console.
+
+**2026-12-04 — F-23 révisé · le tour 1 en courbe, le tour 2 à côté, 0 = pas fait (fil Athlean
+X).** Martin a partagé son export du jour juste après la livraison. Passé dans le calcul, il
+montrait le défaut de l'arbitrage « tours additionnés » : six séances (19/11, 24/11, 25/11,
+27/11 et 02/12 en A et B, 03/12) ont leur tour 2 noté 0 parce qu'il n'a pas été fait — avant
+F-22, une séance BUILD ne savait pas s'arrêter après le tour 1. Le 0 comptait comme un passage,
+donc le box squat se lisait 50 → 46 → 18 → 36 → 22 → 26 : des chutes de moitié qui ne sont
+pas des régressions, et le garde-fou « point plein / point creux » ne les rattrapait pas.
+Martin : « 0 ça veut dire que j'ai pas fait le second tour » ; il veut comparer ses reps
+qu'il fasse un tour ou deux. Recommandation acceptée :
+- **La courbe est le tour 1.** Fixe depuis F-22 (les seize, même ordre, frais) : la seule
+  mesure prise dans les mêmes conditions à chaque séance. Écartés : la somme (dépend du nombre
+  de tours), la moyenne (punit les séances complètes, le tour 2 se fait fatigué), le max par
+  tour (presque toujours le tour 1, et change de tour d'une séance à l'autre).
+- **Le tour 2 s'ajoute en anneau, sans ligne**, seulement là où il a été fait : l'écart entre
+  les deux lit l'endurance, en second. L'anneau est plus large que le point du tour 1 — vu dans
+  le navigateur : à égalité (15/15, 20/20), un petit cercle disparaissait sous le point.
+- **0 = pas fait, partout**, comme un champ vide : pas de point. Un 0 seul (A-5.2 le 24/11,
+  B-6.1 le 03/12) sort de la courbe au lieu d'y creuser un trou. Revers accepté : un vrai zéro
+  ne se verrait plus. Le journal n'est pas touché, seule la lecture change.
+- Le chiffre en grand est le dernier tour 1, l'écart compare les deux derniers tours 1.
+- Le premier passage d'une liste est le tour 1, le second le tour 2 — y compris dans les
+  séances BUILD/DEFINE d'avant F-22, où seul le correctif changeait de place (un passage).
+
+**Tests** (420 verts = 403 + 17 : la première version en ajoutait 15). `progressionAthlean.test.js`,
+13 : tours 1 et 2 ; 0 = pas fait ; aucun tour fait, aucun point ; tri ; le box squat réel de
+Martin (26/20, 18/0, 18/18, 26/0) ; 0 seul sans point ; écart sur les tours 1 ; blocs et
+`dernier` ; compte des séances avec reps où un 0 seul ne compte pas ; journal vide ; géométrie
+à un point, à valeurs égales, échelle sur les deux tours. Rendu, 4, réécrits : le tour 2 noté 0
+n'a pas d'anneau.
+
+**Vérifié dans le navigateur**, largeur iPhone, avec les séances A de l'export de Martin
+injectées puis retirées : box squat 15 · 20 · 20 · 25 · 26 · 18 · 18 · 22 · 26, +4, anneaux
+autour des points à égalité et seuls à 20 le 16/11 ; « 10 séances du workout A, 9 avec des
+reps » ; aucune erreur console.
