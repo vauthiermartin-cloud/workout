@@ -10,7 +10,7 @@
    vert pour l'un, rouge pour l'autre, moitié-moitié pour les deux. Les
    lettres sont françaises — L M M J V S D. */
 
-import { fromIso, mondayOf, weekdayOf, pad } from "./dates.js";
+import { iso, fromIso, mondayOf, weekdayOf, pad, daysBetween } from "./dates.js";
 
 export const JOURS_SEMAINE = [
   { key: 1, lettre: "L" }, { key: 2, lettre: "M" }, { key: 3, lettre: "M" }, { key: 4, lettre: "J" },
@@ -23,14 +23,17 @@ const dansSemaine = (iso, debut) => {
   return d >= debut && d < fin;
 };
 
-/* La semaine en cours, jour par jour, et le nombre de jours entraînés — un
-   jour à deux séances compte pour un. */
+/* La semaine en cours, jour par jour : le nombre de jours entraînés — un
+   jour à deux séances compte pour un — et le nombre de séances, ce que
+   montre le KPI de SUIVI (Martin, 2026-12-04). */
 export function semaineEnCours(log, athlean, today) {
   const debut = mondayOf(today);
   const classique = new Set((log || []).filter((e) => e && e.d && dansSemaine(e.d, debut)).map((e) => weekdayOf(fromIso(e.d))));
   const ax = new Set((athlean || []).filter((e) => e && e.date && dansSemaine(e.date, debut)).map((e) => weekdayOf(fromIso(e.date))));
   const jours = JOURS_SEMAINE.map((j) => ({ ...j, classique: classique.has(j.key), athlean: ax.has(j.key) }));
-  return { jours, nbJours: jours.filter((j) => j.classique || j.athlean).length };
+  const nbSeances = (log || []).filter((e) => e && e.d && dansSemaine(e.d, debut)).length
+    + (athlean || []).filter((e) => e && e.date && dansSemaine(e.date, debut)).length;
+  return { jours, nbJours: jours.filter((j) => j.classique || j.athlean).length, nbSeances };
 }
 
 /* Les `n` dernières semaines, la courante en dernier : le nombre de séances
@@ -61,4 +64,17 @@ export function modeAOuvrir(log, athlean, defaut = "classique") {
   const c = dernier(log, "d"), a = dernier(athlean, "date");
   if (!c && !a) return defaut;
   return a && (!c || a >= c) ? "athleanX" : "classique";
+}
+
+/* Les séances des `n` derniers jours, aujourd'hui compris — le KPI « SUR
+   30 J » de SUIVI. Une séance, pas un jour : Classique et Athlean X le même
+   jour en font deux. Le niveau suggéré garde sa fenêtre de 28 jours, c'est
+   une autre règle. */
+export function seancesSur(log, athlean, today, n) {
+  /* Ramené à minuit : à 21 h, un jour d'il y a 29 jours en vaut 29,9, que
+     l'arrondi de `daysBetween` aurait poussé à 30 et donc exclu. */
+  const jour = fromIso(iso(today));
+  const dans = (d) => { const j = daysBetween(fromIso(d), jour); return j >= 0 && j < n; };
+  return (log || []).filter((e) => e && e.d && dans(e.d)).length
+    + (athlean || []).filter((e) => e && e.date && dans(e.date)).length;
 }

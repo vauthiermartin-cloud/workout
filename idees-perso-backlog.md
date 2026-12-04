@@ -1428,3 +1428,22 @@ l'export de Martin, plus deux Classique d'octobre et une le 02/12) injecté puis
 l'app s'ouvre sur Athlean X, sélecteur ATHLEAN X / CLASSIQUE, rangée L M M J rouges, mercredi
 moitié vert moitié rouge, vendredi cerclé ; SUIVI : « 4 JOURS CETTE SEMAINE », barres rouges
 de novembre, la semaine du 30/11 rouge sur vert ; aucune erreur console.
+
+**2026-12-04 — F-25 retouché · trois KPI en séances.** Martin, après livraison : « cette
+semaine, ce mois, sur 30 j. Compte des séances. »
+- Les trois chiffres de tête de SUIVI sont **CETTE SEMAINE, CE MOIS, SUR 30 J**, tous en
+  séances : Classique et Athlean X le même jour font deux. Remplace « JOURS CETTE SEMAINE »
+  (en jours) et « SUR 28 JOURS ». La rangée des jours, qui portait aussi le titre « CETTE
+  SEMAINE », s'intitule « JOUR PAR JOUR ».
+- **Le niveau suggéré garde ses 28 jours** : c'est une règle de `LEVELS`, son texte le dit
+  (« x séances sur 28 jours »), et la question n'a pas été posée. Le KPI 30 j est à part
+  (`seancesSur`, `lib/semaine.js`).
+- Garde-fou ajouté en vérifiant dans le navigateur : `today` porte l'heure, et l'arrondi de
+  `daysBetween` poussait le soir un jour d'il y a 29 jours à 30, donc hors fenêtre (6 au lieu
+  de 7). `seancesSur` ramène aujourd'hui à minuit. Le compte de 28 jours du niveau a le même
+  travers depuis toujours ; non touché ici.
+
+**Tests** (435 verts = 434 + 1) : le compte de séances de la semaine (5, dont deux le
+mercredi et deux le jeudi) ajouté au test existant ; `seancesSur` sur 30 jours, bornes et
+heure du soir. **Vérifié dans le navigateur** : 5 · CETTE SEMAINE, 4 · CE MOIS, 7 · SUR 30 J
+sur un journal de test injecté puis retiré.

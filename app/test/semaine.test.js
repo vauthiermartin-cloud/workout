@@ -2,7 +2,7 @@
    Athlean X séparés, barres empilées, mode d'ouverture. */
 
 import { describe, it, expect } from "vitest";
-import { JOURS_SEMAINE, semaineEnCours, semainesPassees, modeAOuvrir } from "../src/lib/semaine.js";
+import { JOURS_SEMAINE, semaineEnCours, semainesPassees, modeAOuvrir, seancesSur } from "../src/lib/semaine.js";
 import { entreeAthlean } from "../src/lib/journalAthlean.js";
 
 /* Vendredi 2026-12-04 : la semaine va du lundi 30/11 au dimanche 06/12. */
@@ -22,6 +22,8 @@ describe("la semaine en cours", () => {
     const etat = s.jours.map((j) => (j.classique && j.athlean ? "2" : j.classique ? "c" : j.athlean ? "a" : "-")).join("");
     expect(etat).toBe("a-2a---");
     expect(s.nbJours).toBe(3);
+    /* Le KPI compte des séances : cinq, dont deux le mercredi et deux le jeudi. */
+    expect(s.nbSeances).toBe(5);
   });
   it("le week-end compte", () => {
     const s = semaineEnCours([], [entreeAthlean("2026-12-06", "A", "UN_TOUR")], new Date(2026, 11, 6));
@@ -53,5 +55,17 @@ describe("le mode d'ouverture", () => {
     expect(modeAOuvrir([cl("2026-12-03")], [entreeAthlean("2026-12-03", "B", "BUILD")])).toBe("athleanX");
     expect(modeAOuvrir([], [])).toBe("classique");
     expect(modeAOuvrir(undefined, undefined, "athleanX")).toBe("athleanX");
+  });
+});
+
+describe("les séances sur 30 jours", () => {
+  it("aujourd'hui compris, 29 jours en arrière, Classique et Athlean X additionnés", () => {
+    const log = [cl("2026-12-04"), cl("2026-11-05"), cl("2026-11-04")];
+    const ax = [entreeAthlean("2026-12-04", "A", "UN_TOUR"), entreeAthlean("2026-11-05", "B", "BUILD"),
+      entreeAthlean("2026-12-05", "B", "BUILD")];
+    expect(seancesSur(log, ax, vendredi, 30)).toBe(4);
+    expect(seancesSur([], [], vendredi, 30)).toBe(0);
+    /* Le soir, l'heure ne pousse pas le 05/11 hors de la fenêtre. */
+    expect(seancesSur(log, ax, new Date(2026, 11, 4, 21, 30), 30)).toBe(4);
   });
 });

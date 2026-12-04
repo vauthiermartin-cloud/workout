@@ -42,7 +42,7 @@ import { ChoixMode, EntreeAthlean, RepriseAthlean, EtirementsAthlean, SaisieReps
 import { ChronoAthlean } from "./components/ChronoAthlean.jsx";
 import { ProgressionAthlean } from "./components/ProgressionAthlean.jsx";
 import { RangeeSemaine, BarresSemaines, Kpi } from "./components/Semaine.jsx";
-import { semaineEnCours, semainesPassees, modeAOuvrir } from "./lib/semaine.js";
+import { semaineEnCours, semainesPassees, modeAOuvrir, seancesSur } from "./lib/semaine.js";
 import { records as recordsAthlean } from "./lib/progressionAthlean.js";
 import { MODE_PAR_DEFAUT } from "./data/modes.js";
 
@@ -1014,18 +1014,14 @@ export default function App() {
         ) : (
           <React.Fragment>
             <div style={{ display:"flex", gap:24, alignItems:"flex-end", marginBottom:32 }}>
-              <Kpi valeur={semaine.nbJours} libelle="JOURS CETTE SEMAINE" />
-              <div>
-                <div style={{ fontFamily:DISPLAY, fontSize:60, lineHeight:.85 }}>{monthCount}</div>
-                <div style={{ fontFamily:MONO, fontSize:10, letterSpacing:".12em", color:C.ash }}>CE MOIS</div>
-              </div>
-              <div>
-                <div style={{ fontFamily:DISPLAY, fontSize:60, lineHeight:.85 }}>{last28}</div>
-                <div style={{ fontFamily:MONO, fontSize:10, letterSpacing:".12em", color:C.ash }}>SUR 28 JOURS</div>
-              </div>
+              {/* F-25 révisé (Martin) : trois comptes de séances — une séance
+                  Classique et une Athlean X le même jour en font deux. */}
+              <Kpi valeur={semaine.nbSeances} libelle="CETTE SEMAINE" />
+              <Kpi valeur={monthCount} libelle="CE MOIS" />
+              <Kpi valeur={seancesSur(log, athlean, today, 30)} libelle="SUR 30 J" />
             </div>
 
-            <Label>CETTE SEMAINE</Label>
+            <Label>JOUR PAR JOUR</Label>
             <RangeeSemaine jours={semaine.jours} aujourdhui={dowToday} />
 
             {/* Un schéma devenu inatteignable — le squat quand le genou est
