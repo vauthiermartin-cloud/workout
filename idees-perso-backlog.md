@@ -1447,3 +1447,25 @@ semaine, ce mois, sur 30 j. Compte des séances. »
 mercredi et deux le jeudi) ajouté au test existant ; `seancesSur` sur 30 jours, bornes et
 heure du soir. **Vérifié dans le navigateur** : 5 · CETTE SEMAINE, 4 · CE MOIS, 7 · SUR 30 J
 sur un journal de test injecté puis retiré.
+
+**2026-12-04 — Correctif hors ticket · la mise à jour qui n'arrivait pas.** Signalé par
+Martin : la dernière mise à jour n'apparaissait pas sur l'iPhone, la précédente avait mis du
+temps. Le site servait bien le dernier build (vérifié : `index.html` et `sw.js` du 20:02).
+Deux causes côté téléphone : l'app installée revient du fond sans recharger, donc personne ne
+cherchait de nouveau service worker ; et quand il arrivait, la page ouverte gardait l'ancien
+code jusqu'à une relance. En plus, Pages sert la page avec 10 min de cache HTTP.
+- `lib/miseAJour.js` : vérification à chaque retour au premier plan ; rechargement quand la
+  nouvelle version prend la main, **jamais pendant une séance** (chrono, bilan, choix de la
+  suite, saisie des reps, ou séance en attente de reprise) — appliqué dès que c'est libre.
+  La toute première installation ne recharge pas.
+- `sw.js` : la page en `cache: "no-cache"` ; enregistrement en `updateViaCache: "none"`.
+
+**Tests** (441 verts = 435 + 6, `miseAJour.test.js`). **Vérifié** sur le build servi en
+local avec son service worker : une nouvelle version construite puis un retour au premier
+plan simulé → la page se recharge d'elle-même sur la nouvelle version ; avec une séance
+Athlean X en attente de reprise, rien ne se recharge ; séance retirée, au retour suivant, la
+mise à jour s'applique.
+
+**Effet de bord à connaître** : cette version-ci doit encore arriver par l'ancien chemin —
+fermer complètement l'app (balayer vers le haut) et la rouvrir, peut-être deux fois. Les
+suivantes arriveront seules.

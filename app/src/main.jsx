@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import "./global.css";
 import App from "./App.jsx";
+import { installerMiseAJour } from "./lib/miseAJour.js";
 
 createRoot(document.getElementById("root")).render(<App />);
 
@@ -8,6 +9,6 @@ createRoot(document.getElementById("root")).render(<App />);
    par-dessus le rechargement à chaud. */
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
+    installerMiseAJour({ sw: navigator.serviceWorker, doc: document, storage: localStorage, recharger: () => location.reload() });
   });
 }

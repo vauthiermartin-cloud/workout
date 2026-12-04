@@ -4,6 +4,7 @@ import { store, readJson, K_LOG, K_SET, K_BAK, K_RUN, K_ATHLEAN, K_ATHLEAN_RUN }
 import { entreeAthlean, entreeValide, dernierWorkout, workoutPropose, fusionner, joursEntraines, repriseAthlean, completer } from "./lib/journalAthlean.js";
 import { etapesAthlean, patternsAthlean, etirementSuggere, etirementSuivant, etapesEtirement, nomMode } from "./data/seancesAthlean.js";
 import { deverrouiller } from "./lib/audio.js";
+import { signalerOccupe } from "./lib/miseAJour.js";
 import { restaurer } from "./lib/athlean.js";
 import { passagesDe, repsDeSaisie } from "./lib/repsAthlean.js";
 import { ecraserait, entreeA, entreeDeLOnglet } from "./lib/journal.js";
@@ -109,6 +110,11 @@ export default function App() {
   const [run, setRun] = useState(null);
   const [pending, setPending] = useState(null);
   const [endOpen, setEndOpen] = useState(false);
+  /* Une mise à jour de l'app n'est jamais appliquée au milieu de quelque
+     chose : chrono, bilan, choix de la suite, saisie des reps (voir
+     `lib/miseAJour.js`). */
+  const occupe = !!run || endOpen || askScore || !!axEtapes || !!axEtirementEtapes || !!axSaisie;
+  useEffect(() => { signalerOccupe(occupe); }, [occupe]);
   const [revoirOpen, setRevoirOpen] = useState(false);
   const [confirmFermer, setConfirmFermer] = useState(false);
   const [perfsOpen, setPerfsOpen] = useState(false);

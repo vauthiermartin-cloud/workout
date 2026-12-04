@@ -29,9 +29,12 @@ self.addEventListener("fetch", (e) => {
      erreur est traitée comme une panne réseau — un 404 servi pendant un
      déploiement ne doit ni remplacer la coquille en cache, ni s'afficher
      alors qu'une version qui marche est disponible. */
+  /* `no-cache` : Pages sert la page avec dix minutes de cache HTTP. Sans
+     revalidation, une ouverture juste après un déploiement recevait encore
+     l'ancienne page. */
   if (req.mode === "navigate") {
     e.respondWith(
-      fetch(req)
+      fetch(req.url, { cache: "no-cache", credentials: "same-origin" })
         .then((res) => {
           if (!res.ok) return caches.match("./index.html").then((hit) => hit || res);
           const copy = res.clone();
