@@ -41,6 +41,8 @@ import { Revoir } from "./components/Revoir.jsx";
 import { ChoixMode, EntreeAthlean, RepriseAthlean, EtirementsAthlean, SaisieReps, SuiteAthlean } from "./components/Mode.jsx";
 import { ChronoAthlean } from "./components/ChronoAthlean.jsx";
 import { ProgressionAthlean } from "./components/ProgressionAthlean.jsx";
+import { RangeeSemaine, BarresSemaines, Kpi } from "./components/Semaine.jsx";
+import { semaineEnCours, semainesPassees, modeAOuvrir } from "./lib/semaine.js";
 import { records as recordsAthlean } from "./lib/progressionAthlean.js";
 import { MODE_PAR_DEFAUT } from "./data/modes.js";
 
@@ -125,13 +127,18 @@ export default function App() {
     let entries = [];
     try { const v = store.get(K_LOG); if (v) { entries = JSON.parse(v); setLog(entries); } } catch {}
     const ax = readJson(K_ATHLEAN);
-    if (Array.isArray(ax)) setAthlean(ax.filter(entreeValide));
+    const axValides = Array.isArray(ax) ? ax.filter(entreeValide) : [];
+    if (Array.isArray(ax)) setAthlean(axValides);
     /* Une séance Athlean X laissée en cours se retrouve, comme une séance
        Classique. Illisible ou au bout, l'enregistrement est jeté. */
     const axRec = readJson(K_ATHLEAN_RUN);
     const axKind = repriseAthlean(axRec);
     if (axKind) setAxPending({ kind: axKind, rec: axRec });
     else if (axRec) store.del(K_ATHLEAN_RUN);
+    /* F-25 (Martin, 2026-12-04, remplace « toujours Classique » de F-11) :
+       l'app s'ouvre sur le mode de la dernière séance enregistrée — ou sur
+       Athlean X quand une séance Athlean X attend d'être reprise. */
+    setMode(axKind ? "athleanX" : modeAOuvrir(entries, axValides, MODE_PAR_DEFAUT));
     try {
       const v = store.get(K_SET);
       if (v) {
@@ -233,6 +240,10 @@ export default function App() {
     if (fromIso(e.date) >= wkStart) patternsAthlean(e.workoutId, e.mode).forEach((p) => weekPatterns.add(p));
   });
 
+  /* F-25 : la semaine sur sept jours, Classique et Athlean X séparés, et les
+     huit dernières semaines en séances de chaque mode. */
+  const semaine = semaineEnCours(log, athlean, today);
+  const semaines = semainesPassees(log, athlean, today);
   const weeks = [];
   for (let i = 7; i >= 0; i--) {
     const s = new Date(wkStart); s.setDate(s.getDate() - i * 7);
@@ -243,7 +254,6 @@ export default function App() {
       current: i === 0,
     });
   }
-  const maxWeek = Math.max(5, ...weeks.map((w) => w.n));
   const tests = log.filter((e) => e.s !== null && e.s !== undefined).sort((a, b) => (a.d < b.d ? 1 : -1));
   const backupStale = log.length > 0 && (!lastBackup || daysBetween(fromIso(lastBackup), today) > 30);
 
@@ -845,6 +855,8 @@ export default function App() {
         {tab === "seance" && mode === "athleanX" ? (
           <div className="univers-athlean">
             <ChoixMode mode={mode} onChoix={setMode} />
+            {/* F-25 : la semaine, sept jours, sous le choix du mode. */}
+            <RangeeSemaine jours={semaine.jours} aujourdhui={dowToday} marge={24} />
             {axSaisie && axFaite ? (
               <SaisieReps seance={axFaite} valeurs={axSaisie.valeurs}
                 onChange={(i, v) => setAxSaisie((cur) => { const valeurs = [...cur.valeurs]; valeurs[i] = v; return { ...cur, valeurs }; })}
@@ -1002,6 +1014,7 @@ export default function App() {
         ) : (
           <React.Fragment>
             <div style={{ display:"flex", gap:24, alignItems:"flex-end", marginBottom:32 }}>
+              <Kpi valeur={semaine.nbJours} libelle="JOURS CETTE SEMAINE" />
               <div>
                 <div style={{ fontFamily:DISPLAY, fontSize:60, lineHeight:.85 }}>{monthCount}</div>
                 <div style={{ fontFamily:MONO, fontSize:10, letterSpacing:".12em", color:C.ash }}>CE MOIS</div>
@@ -1012,16 +1025,8 @@ export default function App() {
               </div>
             </div>
 
-            <Label>CETTE SEMAINE · {weekCount}/5</Label>
-            <div style={{ display:"flex", gap:6, marginBottom:32 }}>
-              {DAYS.map((d) => (
-                <div key={d.key} style={{ flex:1, height:42, display:"flex", alignItems:"center", justifyContent:"center",
-                  background: weekDone[d.key] ? C.lime : "transparent", border:`1px solid ${weekDone[d.key] ? C.lime : C.line}`,
-                  color: weekDone[d.key] ? C.ink : C.ash, fontFamily:MONO, fontSize:11, fontWeight:700, borderRadius:2 }}>
-                  {d.short}
-                </div>
-              ))}
-            </div>
+            <Label>CETTE SEMAINE</Label>
+            <RangeeSemaine jours={semaine.jours} aujourdhui={dowToday} />
 
             {/* Un schéma devenu inatteignable — le squat quand le genou est
                 déclaré — n'est ni couvert ni manquant. Le compter dans les
@@ -1063,18 +1068,7 @@ export default function App() {
             })()}
 
             <Label>8 DERNIÈRES SEMAINES</Label>
-            <div style={{ display:"flex", alignItems:"flex-end", gap:6, height:90, marginBottom:6 }}>
-              {weeks.map((w, i) => (
-                <div key={i} style={{ flex:1, height:"100%", display:"flex", flexDirection:"column", justifyContent:"flex-end", alignItems:"center" }}>
-                  <span style={{ fontFamily:MONO, fontSize:10, color:C.ash, marginBottom:4 }}>{w.n || ""}</span>
-                  <div style={{ width:"100%", height: Math.max((w.n / maxWeek) * 68, w.n ? 4 : 2),
-                    background: w.n === 0 ? C.line : (w.current ? C.lime : C.bone), borderRadius:1 }} />
-                </div>
-              ))}
-            </div>
-            <div style={{ display:"flex", gap:6, marginBottom:32 }}>
-              {weeks.map((w, i) => <div key={i} style={{ flex:1, textAlign:"center", fontFamily:MONO, fontSize:8, color:C.ash }}>{w.label}</div>)}
-            </div>
+            <BarresSemaines semaines={semaines} />
 
             {/* La progression d'Athlean X (F-23), seulement quand il y a des
                 séances Athlean X à montrer. */}

@@ -458,6 +458,19 @@ assumée à la règle d'un ticket par conversation.
 
 ---
 
+### F-25 · SUIVI et accueil : la semaine sur sept jours, Athlean X en premier — statut : Shipped (2026-12-04) — voir le Log
+
+Martin, le même jour : « un peu de priorisation de l'info dans SUIVI ». Les jours de la
+semaine en rouge quand c'est Athlean X ; les barres des semaines empilées rouge et vert ; un
+KPI en tête, le nombre de jours de la semaine en cours ; toutes les rangées de semaine sur sept
+jours ; sur l'accueil, Athlean X avant Classique et la semaine affichée. **Martin
+(2026-12-04)** : lettres françaises L M M J V S D ; l'app s'ouvre sur le mode de la dernière
+séance ; un jour à deux modes moitié vert, moitié rouge ; sept jours dans les rangées
+d'affichage seulement, les onglets Classique restent à cinq (F-10). Codé dans la même
+conversation, à sa demande.
+
+---
+
 ### Vérifié — hip thrust au deuxième tour (2026-12-04)
 
 Signalé par Martin : un hip thrust « qui n'avait rien à faire là » au tour 2 de la séance du
@@ -468,7 +481,7 @@ DEFINE. **Martin (2026-12-04) : pas de bug, on le laisse où il est.** Sélectio
 
 ---
 
-**Ordre d'envoi du fil** : F-11 → F-12 → F-12.5 → F-13 → F-14 → F-15 (F-16 à F-19, demandés en cours de route), puis F-20 → F-21 → F-22 → F-23 (F-24 demandé en cours de route), une étape à la fois avec Claude Code, jamais plusieurs dans la même conversation (règle actée dans `CLAUDE.md`). Indépendant de l'ordre d'envoi
+**Ordre d'envoi du fil** : F-11 → F-12 → F-12.5 → F-13 → F-14 → F-15 (F-16 à F-19, demandés en cours de route), puis F-20 → F-21 → F-22 → F-23 (F-24 et F-25 demandés en cours de route), une étape à la fois avec Claude Code, jamais plusieurs dans la même conversation (règle actée dans `CLAUDE.md`). Indépendant de l'ordre d'envoi
 ci-dessus : les deux fils ne se bloquent pas. Les entrées de Log des deux fils vont dans le `## Log`
 ci-dessous.
 
@@ -1377,3 +1390,41 @@ annonce le record de l'exercice qui vient ; rien pour un exercice jamais noté, 
 sans échauffement, « RECORD 20 » sous le pont ischio-jambiers glissant (B-1.1, 20 et 15 au
 tour 1), puis sur la transition qui annonce la marche en pont ; séance fermée sans rien
 écrire, aucune erreur console.
+
+**2026-12-04 — F-25 · La semaine sur sept jours, Athlean X en premier (fil Athlean X).**
+Demandé par Martin et codé dans la même conversation que F-23 et F-24, à sa demande.
+Arbitrages pris avant le code : lettres françaises (sa demande les écrivait en anglais,
+`CLAUDE.md` veut du français) ; l'app rouvre sur le dernier mode joué ; un jour à deux modes
+moitié-moitié ; sept jours dans les rangées d'affichage seulement.
+- **SUIVI** : premier KPI « JOURS CETTE SEMAINE » (jours distincts), avant CE MOIS et SUR 28
+  JOURS, qui comptent toujours des séances. Rangée CETTE SEMAINE à sept cases L → D, vert
+  Classique, rouge Athlean X, dégradé net moitié-moitié pour les deux ; le jour même cerclé
+  de blanc tant qu'il est vide. Le « /5 » du libellé a disparu : il comptait sur une semaine
+  de cinq jours ouvrés. Barres des 8 dernières semaines empilées, Classique en bas, Athlean X
+  au-dessus, total en tête, légende dessous ; la semaine en cours se lit à son étiquette en
+  clair (avant : barre verte).
+- **Accueil** : Athlean X à gauche du sélecteur ; la rangée de la semaine sous le sélecteur,
+  côté Athlean X. Côté Classique, rien d'ajouté : ses onglets LUN → VEN montrent déjà la
+  semaine, et les passer à sept est F-10.
+- **Mode d'ouverture** (révise F-11, « chaque ouverture repart sur Classique ») : celui de la
+  dernière séance enregistrée, comparée par date ; à date égale Athlean X ; journal vide
+  Classique (`MODE_PAR_DEFAUT`) ; une séance Athlean X à reprendre ouvre Athlean X. Toujours
+  rien d'enregistré dans les réglages : le journal suffit.
+- **Code** : `app/src/lib/semaine.js` (`JOURS_SEMAINE`, `semaineEnCours`, `semainesPassees`,
+  `modeAOuvrir`), `app/src/components/Semaine.jsx` (`RangeeSemaine`, `BarresSemaines`,
+  `Kpi`). L'ancien calcul `weeks` reste pour le récap texte, `maxWeek` a disparu.
+- **Non touché, à savoir** : « CE MOIS » et « SUR 28 JOURS » comptent des séances, donc un
+  jour Classique + Athlean X compte deux ; le KPI de la semaine compte des jours. Écart
+  laissé tel quel, il n'a pas été demandé.
+
+**Tests** (434 verts = 426 + 8). `semaine.test.js`, nouveau fichier, 6 : sept jours et
+lettres ; jour par jour, deux séances un jour = un jour ; le week-end compte ; huit semaines,
+séances par mode ; mode d'ouverture par la dernière séance ; date égale et journal vide.
+Rendu : le test du sélecteur réécrit (Athlean X en premier), et 2 nouveaux — la rangée (sept
+lettres, couleurs par jour, dégradé) et les barres empilées avec leur légende.
+
+**Vérifié dans le navigateur**, largeur iPhone, journal de test (séances Athlean X de
+l'export de Martin, plus deux Classique d'octobre et une le 02/12) injecté puis retiré :
+l'app s'ouvre sur Athlean X, sélecteur ATHLEAN X / CLASSIQUE, rangée L M M J rouges, mercredi
+moitié vert moitié rouge, vendredi cerclé ; SUIVI : « 4 JOURS CETTE SEMAINE », barres rouges
+de novembre, la semaine du 30/11 rouge sur vert ; aucune erreur console.

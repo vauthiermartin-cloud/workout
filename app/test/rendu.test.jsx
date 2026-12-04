@@ -27,6 +27,8 @@ import { etapesAthlean, etirementSuggere, etapesEtirement } from "../src/data/se
 import { ChronoAthlean } from "../src/components/ChronoAthlean.jsx";
 import { ProgressionAthlean, CourbeReps } from "../src/components/ProgressionAthlean.jsx";
 import { records } from "../src/lib/progressionAthlean.js";
+import { RangeeSemaine, BarresSemaines } from "../src/components/Semaine.jsx";
+import { semaineEnCours, semainesPassees } from "../src/lib/semaine.js";
 import { entreeAthlean } from "../src/lib/journalAthlean.js";
 import { deroule, demarrer, avancer, mettreEnPause } from "../src/lib/athlean.js";
 import { MODES, MODE_PAR_DEFAUT } from "../src/data/modes.js";
@@ -327,9 +329,11 @@ describe("la note de qualité", () => {
 
 /* Le sélecteur de mode, Classique / Athlean X. */
 describe("le choix du mode", () => {
-  it("s'ouvre sur Classique", () => {
+  /* F-25 : Athlean X en premier ; un journal vide s'ouvre sur Classique,
+     sinon c'est le mode de la dernière séance (`modeAOuvrir`). */
+  it("Athlean X en premier, Classique pour un journal vide", () => {
     expect(MODE_PAR_DEFAUT).toBe("classique");
-    expect(MODES.map((m) => m.id)).toEqual(["classique", "athleanX"]);
+    expect(MODES.map((m) => m.id)).toEqual(["athleanX", "classique"]);
   });
 
   it("montre les deux modes, et marque celui qui est choisi", () => {
@@ -337,9 +341,10 @@ describe("le choix du mode", () => {
     expect(choix).toContain("CLASSIQUE");
     expect(choix).toContain("ATHLEAN X");
     expect(choix.match(/aria-pressed="true"/g)).toHaveLength(1);
-    expect(choix.indexOf('aria-pressed="true"')).toBeLessThan(choix.indexOf("CLASSIQUE"));
+    expect(choix.indexOf("ATHLEAN X")).toBeLessThan(choix.indexOf("CLASSIQUE"));
+    expect(choix.indexOf('aria-pressed="true"')).toBeGreaterThan(choix.indexOf("ATHLEAN X"));
     const autre = html(<ChoixMode mode="athleanX" onChoix={() => {}} />);
-    expect(autre.indexOf('aria-pressed="true"')).toBeGreaterThan(autre.indexOf("CLASSIQUE"));
+    expect(autre.indexOf('aria-pressed="true"')).toBeLessThan(autre.indexOf("ATHLEAN X"));
   });
 });
 
@@ -770,5 +775,32 @@ describe("le record dans le chrono Athlean X", () => {
     expect(rendu(rang("B-1.2", "round1"))).not.toContain("RECORD");
     expect(rendu(rang("B-1.1", "round2"))).not.toContain("RECORD");
     expect(html(<ChronoAthlean etapes={etapes} initial={a(rang("B-5.2", "round1"))} />)).not.toContain("RECORD");
+  });
+});
+
+/* F-25 : la semaine de SUIVI et de l'accueil — sept jours, vert pour le
+   Classique, rouge pour Athlean X, moitié-moitié pour les deux ; barres
+   empilées. */
+describe("la semaine à l'écran", () => {
+  const vendredi = new Date(2026, 11, 4);
+  const log = [{ d: "2026-12-02", w: "EMOM 20" }, { d: "2026-11-24", w: "EMOM 20" }];
+  const ax = [entreeAthlean("2026-11-30", "A", "UN_TOUR"), entreeAthlean("2026-12-02", "A", "BUILD"),
+    entreeAthlean("2026-12-03", "B", "BUILD")];
+
+  it("sept cases L M M J V S D, chacune à la couleur de ses séances", () => {
+    const h = html(<RangeeSemaine jours={semaineEnCours(log, ax, vendredi).jours} aujourdhui={5} />);
+    expect([...h.matchAll(/data-jour="\d"[^>]*>([A-Z])</g)].map((m) => m[1]).join(" ")).toBe("L M M J V S D");
+    expect([...h.matchAll(/data-mode="(\w+)"/g)].map((m) => m[1]))
+      .toEqual(["athlean", "rien", "deux", "athlean", "rien", "rien", "rien"]);
+    expect(h).toContain("linear-gradient(90deg, " + C.lime + " 50%, " + C.rouge + " 50%)");
+  });
+
+  it("des barres empilées, rouge sur vert, et la légende", () => {
+    const h = html(<BarresSemaines semaines={semainesPassees(log, ax, vendredi)} />);
+    expect(h.match(/data-barre="athlean"/g)).toHaveLength(1);
+    expect(h.match(/data-barre="classique"/g)).toHaveLength(2);
+    expect(h).toContain("ATHLEAN X");
+    expect(h).toContain("CLASSIQUE");
+    expect(h).toContain("30/11");
   });
 });
