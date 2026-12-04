@@ -50,8 +50,9 @@ export function repsDeSaisie(passages, valeurs) {
 }
 
 /* Le récap rangé comme la fiche : par bloc, chaque exercice avec ses champs,
-   un par passage. Le tour se lit à la phase — TOUR 1, TOUR 2, et FIN pour le
-   correctif que BUILD et DEFINE jouent après le deuxième tour. Chaque champ
+   un par passage. Le tour se lit à la phase — TOUR 1, TOUR 2. Depuis F-22,
+   le correctif est toujours au tour 1 ; FIN reste pour la phase qui le
+   jouait après le deuxième tour en BUILD et DEFINE. Chaque champ
    garde l'indice de son passage : c'est toujours `repsDeSaisie` qui lit les
    valeurs, dans l'ordre joué. */
 const TOURS = { round1: "TOUR 1", round2: "TOUR 2", finisher: "FIN" };

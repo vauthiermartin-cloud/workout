@@ -1,7 +1,7 @@
 import React from "react";
 import { C, DISPLAY, MONO } from "../lib/theme.js";
 import { MODES } from "../data/modes.js";
-import { MODES_ATHLEAN, etapesAthlean, compositionAthlean } from "../data/seancesAthlean.js";
+import { MODES_ATHLEAN, etapesAthlean, compositionAthlean, nomMode } from "../data/seancesAthlean.js";
 import { dureeSeance } from "../lib/athlean.js";
 import { Coche } from "./Coche.jsx";
 import { saisieParBloc } from "../lib/repsAthlean.js";
@@ -31,27 +31,22 @@ export function ChoixMode({ mode, onChoix }) {
   );
 }
 
-/* L'entrée d'Athlean X : quel workout, quel mode, puis le chrono.
+/* L'entrée d'Athlean X : quel workout, puis le chrono.
 
    Le workout ne se choisit qu'à la toute première séance. Ensuite, c'est
    l'opposé du dernier joué, sans écran de choix : l'alternance est le
-   programme. Le mode, lui, se choisit à chaque séance et rien n'est
-   présélectionné — il dépend de l'envie du jour, pas de l'historique.
+   programme. Depuis F-22, aucun mode avant de lancer : le tour 1 est fixe,
+   et la suite se choisit à sa fin (`SuiteAthlean`), selon le temps qui
+   reste et l'envie.
 
    Tout l'état vit dans App ; ce composant ne fait que le montrer, ce qui le
    rend lisible en test. */
-const MODES_LIBELLES = {
-  NORMAL: "deux tours complets",
-  BUILD: "deuxième tour force",
-  DEFINE: "deuxième tour hybride",
-};
-
-export function EntreeAthlean({ propose, dernier, workout, onWorkout, modeSeance, onModeSeance, onLancer, enregistree,
+export function EntreeAthlean({ propose, dernier, workout, onWorkout, onLancer, enregistree,
   enCours = false, echauffement = true, onEchauffement = () => {}, children = null }) {
   const choisi = propose || workout;
   /* Une séance laissée en cours se reprend ou s'abandonne d'abord : en
      lancer une autre écraserait ce qui permet de la retrouver. */
-  const pret = choisi && modeSeance && !enCours;
+  const pret = choisi && !enCours;
   const carte = (on) => ({ flex:1, padding:"14px 0", borderRadius:2, textAlign:"center",
     background: on ? C.rouge : "transparent", color: on ? C.ink : C.bone,
     border:`1px solid ${on ? C.rouge : C.line}` });
@@ -64,7 +59,7 @@ export function EntreeAthlean({ propose, dernier, workout, onWorkout, modeSeance
 
       {enregistree && (
         <div style={{ padding:12, marginBottom:children ? 10 : 20, border:`1px solid ${C.rouge}`, borderRadius:2, fontSize:12.5, color:C.bone }}>
-          Séance enregistrée : workout {enregistree.workoutId} · {enregistree.mode}.
+          Séance enregistrée : workout {enregistree.workoutId} · {nomMode(enregistree.mode).toUpperCase()}.
         </div>
       )}
       {children}
@@ -92,19 +87,6 @@ export function EntreeAthlean({ propose, dernier, workout, onWorkout, modeSeance
         </div>
       )}
 
-      <div style={{ fontFamily:MONO, fontSize:10, letterSpacing:".12em", color:C.ash, marginBottom:8 }}>MODE</div>
-      <div style={{ display:"flex", gap:6, marginBottom:28 }}>
-        {MODES_ATHLEAN.map((m) => (
-          <button key={m} onClick={() => onModeSeance(m)} aria-pressed={modeSeance === m} style={carte(modeSeance === m)}>
-            <div style={{ fontFamily:DISPLAY, fontSize:17 }}>{m}</div>
-            <div style={{ fontFamily:MONO, fontSize:9, letterSpacing:".06em", marginTop:4, opacity:.8 }}>
-              {mmss(dureeSeance(etapesAthlean("A", m)))}
-            </div>
-            <div style={{ fontSize:10.5, marginTop:4, opacity:.8 }}>{MODES_LIBELLES[m]}</div>
-          </button>
-        ))}
-      </div>
-
       {/* L'échauffement du Classique, cochée par défaut comme lui. Il ouvre le
           chrono, avant le pré-départ, et ne compte pas dans la durée annoncée. */}
       <div style={{ marginBottom:28 }}>
@@ -112,7 +94,7 @@ export function EntreeAthlean({ propose, dernier, workout, onWorkout, modeSeance
           detail="5 min avant la séance, hors de sa durée. Tu peux le passer à tout moment." />
       </div>
 
-      {choisi && <CompoAthlean workoutId={choisi} mode={modeSeance} />}
+      {choisi && <CompoAthlean workoutId={choisi} />}
 
       {/* Comme en Classique, le lancement tient en bas de l'écran : la fiche
           se lit en entier sans le perdre de vue. */}
@@ -123,8 +105,8 @@ export function EntreeAthlean({ propose, dernier, workout, onWorkout, modeSeance
           style={{ width:"100%", maxWidth:460, padding:"18px 0", background: pret ? C.rouge : C.ink,
             color: pret ? C.ink : C.ash, border: pret ? "none" : `1px solid ${C.line}`,
             fontFamily:DISPLAY, fontSize:19, letterSpacing:".04em", borderRadius:2 }}>
-          {pret ? `LANCER · ${mmss(dureeSeance(etapesAthlean(choisi, modeSeance)))}`
-            : enCours ? "UNE SÉANCE EST EN COURS" : !choisi ? "CHOISIS UN WORKOUT" : "CHOISIS UN MODE"}
+          {pret ? `LANCER LE TOUR 1 · ${mmss(dureeSeance(etapesAthlean(choisi, null)))}`
+            : enCours ? "UNE SÉANCE EST EN COURS" : "CHOISIS UN WORKOUT"}
         </button>
       </div>
     </React.Fragment>
@@ -151,7 +133,7 @@ export function RepriseAthlean({ pending, onReprendre, onEnregistrer, onAbandonn
       <div style={{ fontFamily:MONO, fontSize:10, letterSpacing:".14em", color:C.rouge, marginBottom:8 }}>
         {reprise ? "SÉANCE ATHLEAN X EN COURS" : "SÉANCE ATHLEAN X NON TERMINÉE"}
       </div>
-      <div style={{ fontFamily:DISPLAY, fontSize:26, lineHeight:1 }}>WORKOUT {rec.workoutId} · {rec.mode}</div>
+      <div style={{ fontFamily:DISPLAY, fontSize:26, lineHeight:1 }}>WORKOUT {rec.workoutId} · {nomMode(rec.mode).toUpperCase()}</div>
       <p style={{ fontSize:12.5, color:C.ash, lineHeight:1.5, margin:"8px 0 14px" }}>
         {reprise
           ? `${ou} Elle reprendra en pause, là où tu l'as laissée.`
@@ -206,8 +188,7 @@ export function EtirementsAthlean({ faits, propose, onProposer, onAutre, onLance
 
 /* Le récap de fin de séance Athlean X, rangé comme la fiche : par bloc,
    chaque exercice avec une colonne par tour. Un exercice que le mode ne
-   rejoue pas n'a que sa colonne TOUR 1 ; le correctif de BUILD et DEFINE,
-   joué après le deuxième tour, a la sienne, FIN. Tout est facultatif — un
+   rejoue pas n'a que sa colonne TOUR 1. Tout est facultatif — un
    champ vide passe, et ENREGISTRER sans rien noter ne bloque rien. La
    séance est déjà au journal quand cet écran s'ouvre : il n'y ajoute que
    les reps. */
@@ -221,7 +202,7 @@ export function SaisieReps({ seance, valeurs, onChange, onValider }) {
     <React.Fragment>
       <div style={{ fontFamily:DISPLAY, fontSize:40, lineHeight:.92 }}>TES REPS</div>
       <div style={{ fontFamily:MONO, fontSize:11, letterSpacing:".1em", color:C.rouge, margin:"4px 0 6px" }}>
-        WORKOUT {seance.workoutId} · {seance.mode}
+        WORKOUT {seance.workoutId} · {nomMode(seance.mode).toUpperCase()}
       </div>
       <p style={{ fontSize:12.5, color:C.ash, lineHeight:1.5, margin:"0 0 18px" }}>
         Séance enregistrée. Note ce que tu as fait sur chaque minute ; un champ vide reste vide.
@@ -264,25 +245,29 @@ export function SaisieReps({ seance, valeurs, onChange, onValider }) {
   );
 }
 
-/* Ce que dit le deuxième tour, selon le mode. */
+/* Ce que dit le deuxième tour, selon le mode. Sans mode, la séance telle
+   qu'elle se lance. */
 const TOURS = {
   NORMAL: "Deux tours des six blocs, correctif compris.",
-  BUILD: "Tour 1 : les cinq premiers blocs. Tour 2 : huit exercices, axe force. Puis le correctif.",
-  DEFINE: "Tour 1 : les cinq premiers blocs. Tour 2 : huit exercices, axe hybride. Puis le correctif.",
+  BUILD: "Tour 1 : les six blocs. Tour 2 : huit exercices, axe force.",
+  DEFINE: "Tour 1 : les six blocs. Tour 2 : huit exercices, axe hybride.",
+  FAST: "Tour 1 : les six blocs. Tour 2 : un exercice par bloc.",
+  UN_TOUR: "Un tour des six blocs, correctif compris.",
 };
+const TOUR_1 = "Tour 1 : les six blocs, correctif compris. À la fin, tu choisis la suite : tour complet, build, define, fast track, ou tu t'arrêtes là.";
 
 /* La fiche d'une séance Athlean X : ses blocs de trois exercices, dans la
    grammaire de la fiche Classique (`Rail`) — un repère par bloc, le
    libellé en grand. Le nom anglais du spec vient en seconde ligne : c'est
    la fiche, pas le chrono. Le mode choisi dit, exercice par exercice, s'il
    est joué une ou deux fois. */
-export function CompoAthlean({ workoutId, mode }) {
+export function CompoAthlean({ workoutId, mode = null }) {
   const blocs = compositionAthlean(workoutId, mode);
   return (
     <div style={{ marginBottom:8 }}>
       <div style={{ fontFamily:MONO, fontSize:10, letterSpacing:".12em", color:C.ash, marginBottom:6 }}>LA SÉANCE</div>
       <p style={{ fontSize:12.5, color:C.ash, lineHeight:1.5, margin:"0 0 18px" }}>
-        {mode ? TOURS[mode] : "Choisis un mode pour voir ce que rejoue le deuxième tour."}
+        {mode ? TOURS[mode] : TOUR_1}
       </p>
       <div style={{ borderLeft:`1px solid ${C.line}`, marginLeft:6 }}>
         {blocs.map((b) => (
@@ -304,6 +289,58 @@ export function CompoAthlean({ workoutId, mode }) {
             ))}
           </div>
         ))}
+      </div>
+    </div>
+  );
+}
+
+/* F-22 : la suite, choisie au bout du tour 1. Par-dessus le chrono, qui
+   attend : chaque suite dit ce qu'elle ajoute — exercices et temps, la
+   transition comprise —, et STOP enregistre la séance d'un tour. Les
+   exercices du fast track sont nommés : ce sont ceux que Martin a choisis,
+   un par bloc. */
+const SUITES = {
+  NORMAL: "Le même tour",
+  BUILD: "Axe force",
+  DEFINE: "Axe hybride",
+  FAST: "Un par bloc",
+};
+
+export function SuiteAthlean({ workoutId, onChoix }) {
+  const base = etapesAthlean(workoutId, null);
+  const plus = (m) => etapesAthlean(workoutId, m).slice(base.length);
+  const cadre = { position:"fixed", inset:0, zIndex:60, background:C.ink, overflowY:"auto",
+    padding:"max(24px, env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))" };
+  const carte = { width:"100%", textAlign:"left", padding:"14px 16px", marginBottom:8, borderRadius:2,
+    border:`1px solid ${C.line}`, color:C.bone, background:"transparent" };
+  return (
+    <div style={cadre} role="dialog" aria-label="La suite">
+      <div style={{ maxWidth:460, margin:"0 auto" }}>
+        <div style={{ fontFamily:MONO, fontSize:11, letterSpacing:".14em", color:C.rouge }}>TOUR 1 FAIT · WORKOUT {workoutId}</div>
+        <div style={{ fontFamily:DISPLAY, fontSize:44, lineHeight:1, margin:"10px 0 20px" }}>ON ENCHAÎNE ?</div>
+        {MODES_ATHLEAN.filter((m) => m !== "UN_TOUR").map((m) => {
+          const e = plus(m);
+          const exos = e.filter((x) => x.t === "exercice");
+          return (
+            <button key={m} onClick={() => onChoix(m)} style={carte}>
+              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline" }}>
+                <span style={{ fontFamily:DISPLAY, fontSize:24 }}>{nomMode(m).toUpperCase()}</span>
+                <span style={{ fontFamily:MONO, fontSize:12, color:C.rouge, fontVariantNumeric:"tabular-nums" }}>+{mmss(dureeSeance(e))}</span>
+              </div>
+              <div style={{ fontSize:12, color:C.ash, marginTop:4 }}>
+                {SUITES[m]} · {exos.length} exercices
+              </div>
+              {m === "FAST" && (
+                <div style={{ fontSize:12, color:C.bone, marginTop:6, lineHeight:1.45 }}>
+                  {exos.map((x) => x.nom).join(" · ")}
+                </div>
+              )}
+            </button>
+          );
+        })}
+        <button onClick={() => onChoix("UN_TOUR")} style={{ ...carte, marginTop:10, background:C.rouge, color:C.ink, border:"none", textAlign:"center" }}>
+          <span style={{ fontFamily:DISPLAY, fontSize:20, letterSpacing:".04em" }}>STOP · J'ARRÊTE LÀ</span>
+        </button>
       </div>
     </div>
   );

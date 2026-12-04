@@ -2,7 +2,8 @@ import React, { useState, useEffect } from "react";
 import { C, DISPLAY, MONO } from "./lib/theme.js";
 import { store, readJson, K_LOG, K_SET, K_BAK, K_RUN, K_ATHLEAN, K_ATHLEAN_RUN } from "./lib/store.js";
 import { entreeAthlean, entreeValide, dernierWorkout, workoutPropose, fusionner, joursEntraines, repriseAthlean, completer } from "./lib/journalAthlean.js";
-import { etapesAthlean, patternsAthlean, etirementSuggere, etirementSuivant, etapesEtirement } from "./data/seancesAthlean.js";
+import { etapesAthlean, patternsAthlean, etirementSuggere, etirementSuivant, etapesEtirement, nomMode } from "./data/seancesAthlean.js";
+import { deverrouiller } from "./lib/audio.js";
 import { restaurer } from "./lib/athlean.js";
 import { passagesDe, repsDeSaisie } from "./lib/repsAthlean.js";
 import { ecraserait, entreeA, entreeDeLOnglet } from "./lib/journal.js";
@@ -37,7 +38,7 @@ import { Timer } from "./components/Timer.jsx";
 import { Perfs } from "./components/Perfs.jsx";
 import { BilanEntete, BilanPatterns } from "./components/Bilan.jsx";
 import { Revoir } from "./components/Revoir.jsx";
-import { ChoixMode, EntreeAthlean, RepriseAthlean, EtirementsAthlean, SaisieReps } from "./components/Mode.jsx";
+import { ChoixMode, EntreeAthlean, RepriseAthlean, EtirementsAthlean, SaisieReps, SuiteAthlean } from "./components/Mode.jsx";
 import { ChronoAthlean } from "./components/ChronoAthlean.jsx";
 import { MODE_PAR_DEFAUT } from "./data/modes.js";
 
@@ -60,7 +61,9 @@ export default function App() {
      journal. Le mode repart à vide après chaque séance. */
   const [athlean, setAthlean] = useState([]);
   const [axWorkout, setAxWorkout] = useState(null);
-  const [axMode, setAxMode] = useState(null);
+  /* F-22 : la séance se lance sans mode. Au bout du tour 1, l'écran de
+     choix de la suite s'ouvre par-dessus le chrono. */
+  const [axChoix, setAxChoix] = useState(false);
   const [axEtapes, setAxEtapes] = useState(null);
   const [axFaite, setAxFaite] = useState(null);
   /* La séance en cours — workout, mode, date et instant de départ —, que le
@@ -600,6 +603,7 @@ export default function App() {
      relit du journal. Les reps viennent après, par le récap. */
   const fermerAthlean = () => {
     store.del(K_ATHLEAN_RUN);
+    setAxChoix(false);
     setAxEtapes(null);
     setAxInitial(null);
     setAxCourante(null);
@@ -615,13 +619,25 @@ export default function App() {
      le récap. La spec mettait le récap avant l'écriture ; dans cet ordre,
      une app tuée sur le récap perdait la séance. Ici, elle ne perd que les
      reps pas encore validés. */
-  const finirAthlean = () => {
-    enregistrerAthlean(axCourante);
-    setAxSaisie({ passages: passagesDe(axCourante.workoutId, axCourante.mode), valeurs: [] });
+  const finirAthlean = (c = axCourante) => {
+    /* Le bout du tour 1 : la suite n'est pas encore choisie. */
+    if (c.mode === null) { setAxChoix(true); return; }
+    enregistrerAthlean(c);
+    setAxSaisie({ passages: passagesDe(c.workoutId, c.mode), valeurs: [] });
     fermerAthlean();
-    setAxMode(null);
     setAxWorkout(null);
     try { window.scrollTo(0, 0); } catch {}
+  };
+  /* Le choix de la suite. S'arrêter enregistre la séance d'un tour ; toute
+     autre suite rend au chrono la séance entière, qu'il prolonge. Le son se
+     déverrouille dans le geste, comme à DÉMARRER. */
+  const choisirSuite = (mode) => {
+    const c = { ...axCourante, mode };
+    setAxChoix(false);
+    if (mode === "UN_TOUR") { finirAthlean(c); return; }
+    deverrouiller();
+    setAxCourante(c);
+    setAxEtapes(etapesAthlean(c.workoutId, mode, { echauffement: c.echauffement }));
   };
   const validerReps = () => {
     const { entrees, maj } = completer(athlean, axFaite, { reps: repsDeSaisie(axSaisie.passages, axSaisie.valeurs) });
@@ -631,7 +647,7 @@ export default function App() {
     try { window.scrollTo(0, 0); } catch {}
   };
   const lancerAthlean = () => {
-    const c = { workoutId: workoutPropose(athlean) || axWorkout, mode: axMode, d: todayIso,
+    const c = { workoutId: workoutPropose(athlean) || axWorkout, mode: null, d: todayIso,
       startedAt: Date.now(), echauffement: axEchauffement };
     setAxFaite(null);
     setAxEtirement(null);
@@ -656,8 +672,9 @@ export default function App() {
     setMode("athleanX");
     setTab("seance");
   };
+  /* Laissée pendant le tour 1, elle s'enregistre comme une séance d'un tour. */
   const enregistrerPendingAthlean = () => {
-    enregistrerAthlean(axPending.rec);
+    enregistrerAthlean({ ...axPending.rec, mode: axPending.rec.mode || "UN_TOUR" });
     store.del(K_ATHLEAN_RUN);
     setAxPending(null);
   };
@@ -712,7 +729,7 @@ export default function App() {
           + (e.str ? ` · stretch : ${e.str}` : "")
           + (e.mal && e.mal.length ? ` · zones : ${e.mal.join(", ")}` : "")
           + (e.qualite === "garder" ? " · gardée" : e.qualite === "probleme" ? " · signalée" : "") })),
-        ...recentAx.map((e) => ({ d: e.date, txt: `${shortFr(e.date)} · Athlean X workout ${e.workoutId} · ${e.mode}`
+        ...recentAx.map((e) => ({ d: e.date, txt: `${shortFr(e.date)} · Athlean X workout ${e.workoutId} · ${nomMode(e.mode)}`
           + (e.str ? ` · stretch : ${e.str}` : "") })),
       ].sort((x, y) => (x.d < y.d ? 1 : x.d > y.d ? -1 : 0)).map((l) => l.txt),
     ].filter((l) => l !== null).join("\n");
@@ -829,7 +846,7 @@ export default function App() {
                 onValider={validerReps} />
             ) : (
             <EntreeAthlean propose={workoutPropose(athlean)} dernier={dernierWorkout(athlean)}
-              workout={axWorkout} onWorkout={setAxWorkout} modeSeance={axMode} onModeSeance={setAxMode}
+              workout={axWorkout} onWorkout={setAxWorkout}
               enregistree={axFaite}
               enCours={!!axPending} onLancer={lancerAthlean}
               echauffement={axEchauffement} onEchauffement={() => setAxEchauffement(!axEchauffement)}>
@@ -843,7 +860,10 @@ export default function App() {
             )}
             {axEtapes && (
               <ChronoAthlean etapes={axEtapes} initial={axInitial} onSauver={sauverAthlean}
-                onFermer={fermerAthlean} onFin={finirAthlean} />
+                onFermer={fermerAthlean} onFin={() => finirAthlean()} />
+            )}
+            {axEtapes && axChoix && axCourante && (
+              <SuiteAthlean workoutId={axCourante.workoutId} onChoix={choisirSuite} />
             )}
             {axEtirementEtapes && (
               <ChronoAthlean etapes={axEtirementEtapes} onFermer={() => setAxEtirementEtapes(null)} onFin={finirEtirement} />

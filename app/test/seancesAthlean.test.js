@@ -21,6 +21,8 @@ describe("comptes et durées, sur les vraies séquences", () => {
     NORMAL: { exercices: 32, transitions: 31, duree: 34 * 60 + 40 },
     BUILD:  { exercices: 24, transitions: 23, duree: 26 * 60 },
     DEFINE: { exercices: 24, transitions: 23, duree: 26 * 60 },
+    FAST:   { exercices: 21, transitions: 20, duree: 22 * 60 + 45 },
+    UN_TOUR: { exercices: 16, transitions: 15, duree: 17 * 60 + 20 },
   };
 
   it.each(SEANCES)("%s %s", (w, m) => {
@@ -62,12 +64,43 @@ describe("le contenu", () => {
     expect(etrangers).toEqual([]);
   });
 
-  /* Spec §7 : les modes adaptés ne placent le correctif qu'à la fin. */
-  it("BUILD et DEFINE : le correctif est le dernier exercice, et le seul à la fin", () => {
-    SEANCES.filter(([, m]) => m !== "NORMAL").forEach(([w, m]) => {
-      const c = WORKOUTS_ATHLEAN[w].correctif;
-      const s = ids(w, m);
-      expect(s.indexOf(c)).toBe(s.length - 1);
+  /* F-22 : la séance se lance sans mode, sur un tour 1 fixe — les seize,
+     correctif compris. Écart acté avec le spec §7, qui mettait le correctif
+     de BUILD et DEFINE en fin de séance. */
+  it("tour 1 : les seize, correctif en dernier, quel que soit le mode", () => {
+    SEANCES.forEach(([w, m]) => {
+      const W = WORKOUTS_ATHLEAN[w];
+      expect(seanceAthlean(w, m).phases[0].exerciseIds).toEqual([...W.groupes.flat(), W.correctif]);
+    });
+  });
+
+  it("sans mode, la séance est le tour 1 seul — les exercices de UN_TOUR", () => {
+    ["A", "B"].forEach((w) => {
+      expect(seanceAthlean(w, null).phases.map((p) => p.exerciseIds)).toEqual(seanceAthlean(w, "UN_TOUR").phases.map((p) => p.exerciseIds));
+      expect(etapesAthlean(w, null)).toEqual(etapesAthlean(w, "UN_TOUR"));
+    });
+    expect(seanceAthlean("A", undefined)).toBe(null);
+  });
+
+  /* Le chrono prolonge le tour 1 joué par la séance choisie : il faut que
+     celle-ci commence exactement par lui, échauffement compris, puis par une
+     transition — le pré-départ du deuxième tour. */
+  it("chaque séance commence par le tour 1, étape pour étape, puis une transition", () => {
+    SEANCES.forEach(([w, m]) => {
+      [false, true].forEach((echauffement) => {
+        const t1 = etapesAthlean(w, null, { echauffement });
+        const tout = etapesAthlean(w, m, { echauffement });
+        expect(tout.slice(0, t1.length)).toEqual(t1);
+        if (m !== "UN_TOUR") expect(tout[t1.length].t).toBe("transition");
+      });
+    });
+  });
+
+  it("fast track : un exercice par bloc, ceux que Martin a choisis", () => {
+    expect(WORKOUTS_ATHLEAN.A.tour2.FAST).toEqual(["A-1.1", "A-2.1", "A-3.1", "A-4.1", "A-5.1"]);
+    expect(WORKOUTS_ATHLEAN.B.tour2.FAST).toEqual(["B-1.3", "B-2.1", "B-3.1", "B-4.1", "B-5.1"]);
+    Object.values(WORKOUTS_ATHLEAN).forEach((W) => {
+      expect(W.tour2.FAST.map((sid) => W.groupes.findIndex((g) => g.includes(sid)))).toEqual([0, 1, 2, 3, 4]);
     });
   });
 
@@ -82,9 +115,9 @@ describe("le contenu", () => {
   it("le deuxième tour ne pioche que dans le travail du catalogue, sans doublon", () => {
     Object.entries(WORKOUTS_ATHLEAN).forEach(([, w]) => {
       const travail = w.groupes.flat();
-      Object.values(w.tour2).forEach((sel) => {
-        expect(sel.length).toBe(8);
-        expect(new Set(sel).size).toBe(8);
+      Object.entries(w.tour2).forEach(([m, sel]) => {
+        expect(sel.length).toBe(m === "FAST" ? 5 : 8);
+        expect(new Set(sel).size).toBe(sel.length);
         expect(sel.filter((sid) => !travail.includes(sid))).toEqual([]);
       });
     });
@@ -122,12 +155,15 @@ describe("conforme au spec source", () => {
     expect(apres.match(/[AB]-\d\.\d/)[0]).toBe(WORKOUTS_ATHLEAN[w].correctif);
   });
 
-  /* L'exemple du §6 est la séance A BUILD : mêmes phases, mêmes ids. */
-  it("modèle de données §6", () => {
+  /* L'exemple du §6 est la séance A BUILD : mêmes ids, mêmes tours. Seul
+     écart, acté en F-22 : le correctif — la phase « finisher » du spec —
+     clôt le tour 1 au lieu de la séance. */
+  it("modèle de données §6, correctif ramené au tour 1", () => {
     const ouvre = spec.indexOf("```", spec.indexOf("## 6."));
     const json = JSON.parse(spec.slice(spec.indexOf("{", ouvre), spec.indexOf("```", ouvre + 3)));
+    const [r1, r2, fin] = json.phases.map((p) => p.exerciseIds);
     expect(seanceAthlean("A", "BUILD").phases.map((p) => [p.id, p.exerciseIds]))
-      .toEqual(json.phases.map((p) => [p.id, p.exerciseIds]));
+      .toEqual([["round1", [...r1, ...fin]], ["round2", r2]]);
   });
 });
 

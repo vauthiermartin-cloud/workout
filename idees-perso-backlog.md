@@ -409,7 +409,7 @@ reps en grand, rien d'autre » vaut pour le Classique ; pour Athlean X, c'est un
 
 ---
 
-### F-22 · Lancement rapide, suite décidée après le premier tour — statut : Spec prête (plus gros ticket du lot)
+### F-22 · Lancement rapide, suite décidée après le premier tour — statut : Shipped (2026-12-04) — voir le Log
 
 Le mode est choisi **après** le premier tour, plus avant. On lance tout de suite les 15
 exercices + le correctif (16), puis l'écran demande comment enchaîner :
@@ -453,7 +453,7 @@ DEFINE. **Martin (2026-12-04) : pas de bug, on le laisse où il est.** Sélectio
 
 ---
 
-**Ordre d'envoi du fil** : F-11 → F-12 → F-12.5 → F-13 → F-14 → F-15 (F-16 à F-19, demandés en cours de route), puis F-20 → F-21 → F-22 → F-23 (proposé, à confirmer), une étape à la fois avec Claude Code, jamais plusieurs dans la même conversation (règle actée dans `CLAUDE.md`). Indépendant de l'ordre d'envoi
+**Ordre d'envoi du fil** : F-11 → F-12 → F-12.5 → F-13 → F-14 → F-15 (F-16 à F-19, demandés en cours de route), puis F-20 → F-21 → F-22 → F-23, une étape à la fois avec Claude Code, jamais plusieurs dans la même conversation (règle actée dans `CLAUDE.md`). Indépendant de l'ordre d'envoi
 ci-dessus : les deux fils ne se bloquent pas. Les entrées de Log des deux fils vont dans le `## Log`
 ci-dessous.
 
@@ -1222,3 +1222,38 @@ pré-départ et 30 s) et l'absence du total sur des étirements seuls.
 pendant l'échauffement ; figé à 0:19 pendant 3 s de pause ; 0:21 après 2 s de reprise ;
 inchangé par PASSER ; après rechargement de la page, la reprise revient en pause sur
 « TOTAL 0:29 ».
+
+**2026-12-04 — F-22 · Lancement rapide (fil Athlean X).** Livré comme **mode unique**, ainsi que
+Martin le pressentait : le choix NORMAL / BUILD / DEFINE avant de lancer a disparu. On lance
+le tour 1 (16 exercices, correctif compris, 17:20) ; à son bout, un écran « ON ENCHAÎNE ? »
+propose les suites, chacune avec ce qu'elle ajoute, transition comprise :
+TOUR COMPLET +17:20 · BUILD +8:40 · DEFINE +8:40 · FAST TRACK +5:25 · STOP.
+- **Modes au journal** : NORMAL, BUILD, DEFINE, FAST, UN_TOUR. Les séances d'avant gardent le
+  leur ; `nomMode` les affiche (« UN TOUR », « FAST TRACK »).
+- **Impacts acceptés par Martin, appliqués** : le correctif clôt le tour 1 en BUILD et
+  DEFINE (écart au spec §7, durées inchangées) ; les durées 34:40 / 26:00 ne s'annoncent
+  plus d'avance — le bouton dit « LANCER LE TOUR 1 · 17:20 » et chaque suite dit son ajout ;
+  la fiche F-18 dit « tu choisis la suite » au lieu des passages, inconnus avant le choix.
+- **Choix de structure : le chrono prolonge le même run** (`prolonger` dans `lib/athlean.js`)
+  au lieu d'ouvrir un second chrono. La séance choisie commence étape pour étape par le tour
+  1 joué (tenu par un test) ; le run repart sur la transition qui suit, dont le compte à
+  rebours et le GO font le pré-départ du tour 2. La jauge et le TOTAL de F-21 continuent ;
+  le temps passé sur l'écran de choix compte dans le TOTAL.
+- **Reprise** : pendant le tour 1, l'enregistrement en cours a `mode: null`, accepté par
+  `repriseAthlean`. App tuée sur l'écran de choix : la reprise revient en pause sur le dernier
+  exercice du tour 1, REPRENDRE le termine et rouvre le choix. Trop vieille au tour 1, elle
+  s'enregistre en UN_TOUR.
+- Garde-fou ajouté en route : un tour 1 terminé par PASSER pendant une pause n'avait plus de
+  tranche de temps ouverte — `prolonger` en rouvre une, sinon le TOTAL serait resté figé.
+
+**Tests** (403 verts = 389 + 14, build OK). Séances : comptes et durées de FAST (21 / 22:45)
+et UN_TOUR (16 / 17:20) ; tour 1 identique dans tous les modes ; sans mode = UN_TOUR ; chaque
+séance commence par le tour 1 puis une transition, avec et sans échauffement ; fast track
+conforme aux choix de Martin, un par bloc ; §6 du spec comparé avec le correctif ramené au
+tour 1. Moteur : 4 pour `prolonger`. Journal : reprise au tour 1 sans mode. Rendu : entrée
+sans mode, écran de suite (durées, fast track nommé pour A et B), récap UN TOUR, nom affiché.
+
+**Vérifié dans le navigateur**, largeur iPhone : A, échauffement, tour 1 passé → écran de
+suite ; FAST TRACK → « TOUR 2 — FAST TRACK · 17 / 21 », TOTAL continu, `mode: "FAST"`
+sauvegardé ; au bout, récap 21 champs dont 5 au tour 2, journal en FAST. Puis B proposé en
+alternance ; tour 1 → STOP → récap « WORKOUT B · UN TOUR », 16 champs, journal en UN_TOUR.

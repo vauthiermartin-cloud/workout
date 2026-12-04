@@ -141,6 +141,22 @@ export function reprendre(run, now) {
   return { ...run, fin: now + run.pause, vu: now, pause: null, depuis: now };
 }
 
+/* F-22 : la suite choisie après le tour 1. `etapes` est la séance entière,
+   dont le tour 1 qui vient d'être joué est le début — les mêmes étapes,
+   puis une transition et le deuxième tour. On repart à la première étape
+   nouvelle, la transition : son compte à rebours et son GO font le
+   pré-départ du deuxième tour. Le temps écoulé continue : le moment du
+   choix fait partie de la séance. Rien si le run n'est pas au bout, ou si
+   `etapes` n'ajoute rien. */
+export function prolonger(run, etapes, now) {
+  if (!fini(run) || etapes.length <= run.etapes.length) return run;
+  const idx = run.etapes.length;
+  /* Un tour 1 terminé par PASSER pendant une pause n'a plus de tranche en
+     cours : le compteur en rouvre une. */
+  const depuis = Number.isFinite(run.depuis) ? run.depuis : now;
+  return { ...run, etapes, idx, fin: now + etapes[idx].sec * 1000, vu: now - 1, pause: null, depuis };
+}
+
 /* Redémarre l'étape `idx` à son plein temps. En pause, elle reste en pause,
    pleine. `vu = now` : le signal qui ouvrirait l'étape ne sonne pas, le geste
    n'en déclenche aucun. */

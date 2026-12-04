@@ -158,6 +158,16 @@ describe("la séance laissée en cours", () => {
     expect(repriseAthlean({ ...rec, idx: 47 }, T)).toBe("resume");
   });
 
+  /* F-22 : laissée pendant le tour 1, avant le choix de la suite, elle n'a
+     pas de mode. Le tour 1 seul compte 32 étapes : pré-départ, 16
+     exercices, 15 transitions. */
+  it("se reprend aussi pendant le tour 1, sans mode, bornée au tour 1", () => {
+    expect(repriseAthlean({ ...rec, mode: null, idx: 31 }, T)).toBe("resume");
+    expect(repriseAthlean({ ...rec, mode: null, idx: 32 }, T)).toBe(null);
+    expect(repriseAthlean({ ...rec, mode: undefined }, T)).toBe(null);
+    expect(repriseAthlean({ ...rec, mode: "FAST" }, T)).toBe("resume");
+  });
+
   /* L'échauffement ajoute une étape en tête : sans le savoir, la reprise
      prendrait la dernière pour une étape au-delà du bout. */
   it("tient compte de l'échauffement, qui décale les étapes", () => {

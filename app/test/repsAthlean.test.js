@@ -9,11 +9,11 @@ const SEANCES = Object.keys(WORKOUTS_ATHLEAN).flatMap((w) => MODES_ATHLEAN.map((
 
 describe("les passages du récap", () => {
   /* La séance jouée, pas le catalogue : 32 lignes en NORMAL, 24 en BUILD et
-     DEFINE, dans l'ordre exact du chrono. */
+     DEFINE, 21 en fast track, 16 pour un tour, dans l'ordre exact du chrono. */
   it("listent la séance jouée, dans son ordre, et rien d'autre", () => {
     SEANCES.forEach(([w, m]) => {
       const p = passagesDe(w, m);
-      expect(p.length).toBe(m === "NORMAL" ? 32 : 24);
+      expect(p.length).toBe({ NORMAL: 32, BUILD: 24, DEFINE: 24, FAST: 21, UN_TOUR: 16 }[m]);
       const joues = etapesAthlean(w, m).filter((e) => e.t === "exercice").map((e) => e.sourceId);
       expect(p.map((x) => x.sourceId)).toEqual(joues);
     });
@@ -35,7 +35,8 @@ describe("les passages du récap", () => {
   it("portent le nom affiché, l'exercice et le libellé de phase", () => {
     const [premier] = passagesDe("B", "BUILD");
     expect(premier).toMatchObject({ sourceId: "B-1.1", ex: idOfSource("B-1.1"), phaseLabel: "Tour 1 — corps entier" });
-    expect(passagesDe("B", "BUILD").at(-1).phaseLabel).toBe("Correctif");
+    expect(passagesDe("B", "BUILD")[15]).toMatchObject({ sourceId: "B-6.1", phaseLabel: "Tour 1 — corps entier" });
+    expect(passagesDe("B", "FAST").at(-1).phaseLabel).toBe("Tour 2 — fast track");
   });
 
   it("une séance inconnue n'a pas de passage", () => {
@@ -98,7 +99,8 @@ describe("le récap par bloc", () => {
     const box = b[0].exercices[0];
     expect(box.champs.map((c) => [c.tour, c.colonne])).toEqual([["TOUR 1", 1], ["TOUR 2", 2]]);
     expect(b[0].exercices[2].champs.map((c) => c.tour)).toEqual(["TOUR 1"]);
-    expect(b[5].exercices[0].champs.map((c) => [c.tour, c.colonne])).toEqual([["FIN", 1]]);
+    /* Depuis F-22, le correctif est joué au tour 1. */
+    expect(b[5].exercices[0].champs.map((c) => [c.tour, c.colonne])).toEqual([["TOUR 1", 1]]);
   });
 
   it("le tour d'un champ est celui de son passage", () => {

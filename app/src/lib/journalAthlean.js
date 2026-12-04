@@ -107,7 +107,9 @@ export const joursEntraines = (log, entrees) =>
    quatre heures, au-delà seulement enregistrable ou abandonnée. Null pour
    un enregistrement illisible ou une séance déjà au bout. */
 export function repriseAthlean(rec, now = Date.now()) {
-  if (!rec || (rec.workoutId !== "A" && rec.workoutId !== "B") || !MODES_ATHLEAN.includes(rec.mode)) return null;
+  /* Mode null : la séance a été laissée pendant le tour 1, avant le choix de
+     la suite (F-22). */
+  if (!rec || (rec.workoutId !== "A" && rec.workoutId !== "B") || !(rec.mode === null || MODES_ATHLEAN.includes(rec.mode))) return null;
   if (typeof rec.d !== "string" || typeof rec.startedAt !== "number" || !Number.isInteger(rec.idx)) return null;
   if (rec.idx < 0 || rec.idx >= etapesAthlean(rec.workoutId, rec.mode, { echauffement: !!rec.echauffement }).length) return null;
   return (now - rec.startedAt) / 1000 <= RESUME_WINDOW ? "resume" : "stale";

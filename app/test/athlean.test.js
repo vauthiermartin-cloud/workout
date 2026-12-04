@@ -9,7 +9,7 @@
 import { describe, it, expect } from "vitest";
 import {
   RETARD, SONS, SON_DE, WARNING, MI_EXERCICE, effet, ecoule, avancer, demarrer, deroule, dureeTotale, ecran, fini, mettreEnPause,
-  passer, recommencer, reprendre, restantes, instantane, restaurer, bloc, dureeSeance, progression,
+  passer, prolonger, recommencer, reprendre, restantes, instantane, restaurer, bloc, dureeSeance, progression,
 } from "../src/lib/athlean.js";
 
 const T0 = 1_000_000;
@@ -458,5 +458,44 @@ describe("temps écoulé", () => {
     const run = restaurer(e, { idx: 1, restant: 30_000 }, 0);
     expect(ecoule(run, 0)).toBe(0);
     expect(ecoule(reprendre(run, 0), 2000)).toBe(2000);
+  });
+});
+
+/* F-22 : au bout du tour 1, la séance entière prend la suite. */
+describe("prolonger", () => {
+  const tour1 = deroule(noms(2));
+  const tout = deroule(noms(4));
+  const fin1 = T0 + dureeTotale(tour1) * 1000;
+
+  it("repart sur la transition qui suit le tour 1, compte à rebours et GO compris", () => {
+    const { run } = jouer(demarrer(tour1, T0), T0, fin1);
+    expect(fini(run)).toBe(true);
+    const suite = prolonger(run, tout, fin1 + 20_000);
+    expect(suite.idx).toBe(tour1.length);
+    expect(ecran(suite, fin1 + 20_000)).toMatchObject({ t: "transition", titre: "Exo 3", restant: 5 });
+    const { emis, run: bout } = jouer(suite, fin1 + 20_000, fin1 + 20_000 + 5000 + 65_000 * 2);
+    expect(emis.filter((x) => x.idx === tour1.length).map((x) => x.son)).toEqual(["TICK", "TICK", "TICK", "TICK", "TICK", "GO"]);
+    expect(compte(emis, "WARNING")).toBe(2);
+    expect(fini(bout)).toBe(true);
+  });
+
+  it("le temps écoulé continue, le moment du choix compris", () => {
+    const { run } = jouer(demarrer(tour1, T0), T0, fin1);
+    expect(ecoule(prolonger(run, tout, fin1 + 20_000), fin1 + 25_000)).toBe(fin1 + 25_000 - T0);
+  });
+
+  it("un tour 1 fini par PASSER en pause : le compteur repart quand même", () => {
+    let run = mettreEnPause(demarrer(tour1, T0), T0 + 10_000);
+    for (let i = 0; i < tour1.length; i++) run = passer(run, T0 + 11_000);
+    expect(fini(run)).toBe(true);
+    const suite = prolonger(run, tout, T0 + 50_000);
+    expect(ecoule(suite, T0 + 53_000)).toBe(13_000);
+  });
+
+  it("ne fait rien tant que le tour 1 n'est pas au bout, ni sans étape de plus", () => {
+    const run = demarrer(tour1, T0);
+    expect(prolonger(run, tout, T0 + 1000)).toBe(run);
+    const { run: bout } = jouer(run, T0, fin1);
+    expect(prolonger(bout, tour1, fin1)).toBe(bout);
   });
 });

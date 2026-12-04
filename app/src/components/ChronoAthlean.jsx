@@ -4,7 +4,7 @@ import { mmss } from "../lib/dates.js";
 import { couper, deverrouiller, ton, vibrer } from "../lib/audio.js";
 import {
   WARNING, avancer, demarrer, dureeSeance, dureeTotale, ecran, fini, mettreEnPause, passer,
-  effet, ecoule, instantane, progression, recommencer, reprendre,
+  effet, ecoule, instantane, progression, prolonger, recommencer, reprendre,
 } from "../lib/athlean.js";
 
 /* L'horloge du chrono Athlean X : monotone, insensible à un réglage de
@@ -68,6 +68,13 @@ export function ChronoAthlean({ etapes, warning = WARNING, initial = null, onFin
   }, []);
 
   useEffect(() => { if (run && fini(run)) { couper(); onFin && onFin(); } }, [run && fini(run)]);
+
+  /* F-22 : au bout du tour 1, l'app fait choisir la suite et rend la séance
+     entière. Le chrono la reprend là où le tour 1 s'est arrêté. */
+  useEffect(() => {
+    const cur = runRef.current;
+    if (cur && fini(cur) && etapes.length > cur.etapes.length) appliquer(prolonger(cur, etapes, maintenant()));
+  }, [etapes]);
 
   /* Une écriture par seconde affichée, pas par battement : dix par seconde
      n'apprendraient rien de plus au stockage. */

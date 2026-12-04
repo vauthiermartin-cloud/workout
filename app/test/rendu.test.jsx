@@ -20,7 +20,7 @@ import { Perfs } from "../src/components/Perfs.jsx";
 import { Revoir, SupprimerSeance } from "../src/components/Revoir.jsx";
 import { Timer } from "../src/components/Timer.jsx";
 import { Coche } from "../src/components/Coche.jsx";
-import { ChoixMode, EntreeAthlean, RepriseAthlean, EtirementsAthlean, SaisieReps, CompoAthlean } from "../src/components/Mode.jsx";
+import { ChoixMode, EntreeAthlean, RepriseAthlean, EtirementsAthlean, SaisieReps, CompoAthlean, SuiteAthlean } from "../src/components/Mode.jsx";
 import { passagesDe } from "../src/lib/repsAthlean.js";
 import { C } from "../src/lib/theme.js";
 import { etapesAthlean, etirementSuggere, etapesEtirement } from "../src/data/seancesAthlean.js";
@@ -341,10 +341,10 @@ describe("le choix du mode", () => {
 });
 
 /* L'entrée d'Athlean X (F-14). Le workout ne se choisit qu'à la première
-   séance ; le mode se choisit à chaque fois, sans présélection. */
+   séance. Depuis F-22, aucun mode avant de lancer : la suite se choisit au
+   bout du tour 1. */
 describe("l'entrée d'Athlean X", () => {
-  const props = { propose: null, dernier: null, workout: null, onWorkout: () => {}, modeSeance: null,
-    onModeSeance: () => {}, onLancer: () => {}, enregistree: null };
+  const props = { propose: null, dernier: null, workout: null, onWorkout: () => {}, onLancer: () => {}, enregistree: null };
   const presses = (h) => (h.match(/aria-pressed="true"/g) || []).length;
 
   it("première séance : le choix A / B, rien de choisi, rien à lancer", () => {
@@ -366,25 +366,20 @@ describe("l'entrée d'Athlean X", () => {
     expect(h).not.toContain("PREMIÈRE SÉANCE");
   });
 
-  it("le mode n'est jamais présélectionné, et rien ne se lance sans lui", () => {
-    const h = html(<EntreeAthlean {...props} propose="B" dernier="A" />);
-    ["NORMAL", "BUILD", "DEFINE"].forEach((m) => expect(h).toContain(m));
+  it("aucun mode à choisir : le workout connu, on lance le tour 1", () => {
+    const h = html(<EntreeAthlean {...props} propose="A" dernier="B" />);
+    expect(h).not.toContain("CHOISIS UN MODE");
+    expect(h).not.toContain(">DEFINE<");
+    expect(h).toContain("LANCER LE TOUR 1 · 17:20");
+    expect(h).toContain("tu choisis la suite");
     expect(presses(h)).toBe(0);
-    expect(h).toContain("CHOISIS UN MODE");
-    expect(h).toContain("disabled");
-  });
-
-  it("workout et mode choisis : on lance, à la durée de la séance", () => {
-    const h = html(<EntreeAthlean {...props} propose="A" dernier="B" modeSeance="NORMAL" />);
-    expect(h).toContain("LANCER · 34:40");
-    expect(presses(h)).toBe(1);
-    const premiere = html(<EntreeAthlean {...props} workout="B" modeSeance="DEFINE" />);
-    expect(premiere).toContain("LANCER · 26:00");
-    expect(presses(premiere)).toBe(2);
+    const premiere = html(<EntreeAthlean {...props} workout="B" />);
+    expect(premiere).toContain("LANCER LE TOUR 1 · 17:20");
+    expect(presses(premiere)).toBe(1);
   });
 
   it("une séance laissée en cours empêche d'en lancer une autre", () => {
-    const h = html(<EntreeAthlean {...props} propose="A" dernier="B" modeSeance="BUILD" enCours />);
+    const h = html(<EntreeAthlean {...props} propose="A" dernier="B" enCours />);
     expect(h).toContain("UNE SÉANCE EST EN COURS");
     expect(h).not.toContain("LANCER");
     expect(h).toContain("disabled");
@@ -394,6 +389,28 @@ describe("l'entrée d'Athlean X", () => {
     const h = html(<EntreeAthlean {...props} propose="B" dernier="A"
       enregistree={{ workoutId: "A", mode: "BUILD" }} />);
     expect(h).toContain("Séance enregistrée : workout A · BUILD.");
+    expect(html(<EntreeAthlean {...props} propose="B" dernier="A" enregistree={{ workoutId: "A", mode: "UN_TOUR" }} />))
+      .toContain("workout A · UN TOUR.");
+  });
+});
+
+/* F-22 : la suite, au bout du tour 1. */
+describe("le choix de la suite d'Athlean X", () => {
+  it("quatre suites avec ce qu'elles ajoutent, et STOP", () => {
+    const h = html(<SuiteAthlean workoutId="A" onChoix={() => {}} />);
+    expect(h).toContain("TOUR 1 FAIT · WORKOUT A");
+    ["TOUR COMPLET", "BUILD", "DEFINE", "FAST TRACK", "STOP"].forEach((t) => expect(h).toContain(t));
+    // transition comprise : 16 → +17:20, 8 → +8:40, 5 → +5:25
+    expect(h).toContain("+17:20");
+    expect(h.match(/\+8:40/g)).toHaveLength(2);
+    expect(h).toContain("+5:25");
+    expect(h).toContain("16 exercices");
+    expect(h).toContain("5 exercices");
+  });
+
+  it("le fast track nomme ses cinq exercices", () => {
+    const b = html(<SuiteAthlean workoutId="B" onChoix={() => {}} />);
+    expect(b).toContain("hip thrusts · pompes pieds surélevés · step up haut · chin-ups · halo abdos");
   });
 });
 
@@ -497,14 +514,13 @@ describe("l'univers rouge d'Athlean X", () => {
 });
 
 describe("échauffement et étirements d'Athlean X", () => {
-  const props = { propose: "B", dernier: "A", workout: null, onWorkout: () => {}, modeSeance: "BUILD",
-    onModeSeance: () => {}, onLancer: () => {}, enregistree: null };
+  const props = { propose: "B", dernier: "A", workout: null, onWorkout: () => {}, onLancer: () => {}, enregistree: null };
 
   it("la case Échauffement, cochée par défaut, et la durée annoncée sans elle", () => {
     const h = html(<EntreeAthlean {...props} />);
     expect(h).toContain("Échauffement");
     expect(h).toContain("✓");
-    expect(h).toContain("LANCER · 26:00");
+    expect(h).toContain("LANCER LE TOUR 1 · 17:20");
     expect(html(<EntreeAthlean {...props} echauffement={false} />)).not.toContain("✓");
   });
 
@@ -568,11 +584,11 @@ describe("la saisie des reps d'Athlean X", () => {
     expect(h).toContain("WORKOUT A · BUILD");
   });
 
-  it("chaque bloc distingue tour 1 et tour 2 ; le correctif de BUILD est la fin", () => {
+  it("chaque bloc distingue tour 1 et tour 2 ; le correctif est au tour 1", () => {
     const h = rendre();
-    expect(h.match(/>TOUR 1</g)).toHaveLength(5);
+    expect(h.match(/>TOUR 1</g)).toHaveLength(6);
     expect(h.match(/>TOUR 2</g)).toHaveLength(5);
-    expect(h).toContain(">FIN<");
+    expect(h).not.toContain(">FIN<");
     expect(h).toContain('aria-label="box squat alterné, tour 1"');
     expect(h).toContain('aria-label="box squat alterné, tour 2"');
     // jump squats n'est pas rejoué en BUILD : sa colonne TOUR 2 est vide
@@ -585,6 +601,13 @@ describe("la saisie des reps d'Athlean X", () => {
     expect(h.match(/<input/g)).toHaveLength(32);
     expect(h.match(/>TOUR 2</g)).toHaveLength(6);
     expect(h).not.toContain(">FIN<");
+  });
+
+  it("un tour : un champ par exercice, aucun tour 2", () => {
+    const h = rendre("UN_TOUR");
+    expect(h.match(/<input/g)).toHaveLength(16);
+    expect(h).not.toContain(">TOUR 2<");
+    expect(h).toContain("WORKOUT A · UN TOUR");
   });
 
   it("montre ce qui a été tapé, et s'enregistre toujours", () => {
@@ -603,7 +626,7 @@ describe("la fiche d'Athlean X", () => {
       .forEach((t) => expect(h).toContain(t));
     expect(h).toContain("box squat alterné");
     expect(h).toContain("Alternating Single Leg Box Squats");
-    expect(h).toContain("Choisis un mode");
+    expect(h).toContain("tu choisis la suite");
     expect(h).not.toContain("×");
   });
 
@@ -622,8 +645,7 @@ describe("la fiche d'Athlean X", () => {
   });
 
   it("l'entrée la montre dès que le workout est connu, pas avant", () => {
-    const props = { dernier: null, workout: null, onWorkout: () => {}, modeSeance: null,
-      onModeSeance: () => {}, onLancer: () => {}, enregistree: null };
+    const props = { dernier: null, workout: null, onWorkout: () => {}, onLancer: () => {}, enregistree: null };
     expect(html(<EntreeAthlean {...props} propose={null} />)).not.toContain("LA SÉANCE");
     expect(html(<EntreeAthlean {...props} propose={null} workout="B" />)).toContain("LA SÉANCE");
     expect(html(<EntreeAthlean {...props} propose="A" dernier="B" />)).toContain("LA SÉANCE");
@@ -641,7 +663,8 @@ describe("la jauge d'Athlean X", () => {
     const h = html(<ChronoAthlean etapes={etapes} initial={run} />);
     expect(h).toContain("TOUR 1 — CORPS ENTIER · 01 / 24");
     expect(h).toContain("2 %");
-    expect(h.match(/flex-grow:/g)).toHaveLength(3);
+    /* Depuis F-22, deux tours : le correctif est dans le premier. */
+    expect(h.match(/flex-grow:/g)).toHaveLength(2);
   });
 
   /* F-21 : le temps total, gelé en pause pour que l'horloge du rendu n'y touche pas. */

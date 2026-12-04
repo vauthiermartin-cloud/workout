@@ -15,12 +15,20 @@ import { STRETCHES } from "./stretches.js";
    Rien ne se génère : changer une séance, c'est changer ces données.
 
    Le catalogue d'une séance est rangé par groupe, dans l'ordre du spec : les
-   groupes 1 à 5 sont le travail, le groupe 6 le correctif. Les trois modes
-   s'en déduisent :
+   groupes 1 à 5 sont le travail, le groupe 6 le correctif.
 
-     NORMAL  le catalogue entier, deux fois — 16 + 16
-     BUILD   les groupes 1 à 5, puis la sélection BUILD, puis le correctif
-     DEFINE  les groupes 1 à 5, puis la sélection DEFINE, puis le correctif
+   Depuis F-22 (Martin, 2026-12-04), la séance se lance sans mode : le tour 1
+   est toujours le catalogue entier, correctif compris — 16 exercices. La
+   suite se choisit à la fin du tour 1, selon le temps et l'envie :
+
+     NORMAL   tour complet : les 16 à nouveau — 16 + 16, 34:40
+     BUILD    la sélection BUILD, 8 exercices — 16 + 8, 26:00
+     DEFINE   la sélection DEFINE, 8 exercices — 16 + 8, 26:00
+     FAST     fast track : un exercice par bloc, choisi par Martin — 16 + 5
+     UN_TOUR  on s'arrête là — 16
+
+   Écart acté avec le spec : en BUILD et DEFINE, le correctif clôt le tour 1
+   au lieu de clore la séance. Les durées n'en bougent pas.
 
    Les sélections du deuxième tour sont à part du catalogue (spec §7) : on les
    change sans toucher à la liste des exercices. */
@@ -47,6 +55,7 @@ export const WORKOUTS_ATHLEAN = {
     tour2: {
       BUILD:  ["A-1.1", "A-1.2", "A-2.1", "A-2.2", "A-3.1", "A-4.1", "A-4.3", "A-5.1"],
       DEFINE: ["A-1.3", "A-2.1", "A-2.2", "A-3.2", "A-3.3", "A-4.1", "A-4.3", "A-5.3"],
+      FAST:   ["A-1.1", "A-2.1", "A-3.1", "A-4.1", "A-5.1"],
     },
   },
   B: {
@@ -68,11 +77,19 @@ export const WORKOUTS_ATHLEAN = {
     tour2: {
       BUILD:  ["B-1.1", "B-1.3", "B-2.1", "B-2.3", "B-3.1", "B-4.1", "B-4.2", "B-5.2"],
       DEFINE: ["B-1.2", "B-2.1", "B-2.2", "B-3.1", "B-3.3", "B-4.1", "B-4.2", "B-5.2"],
+      FAST:   ["B-1.3", "B-2.1", "B-3.1", "B-4.1", "B-5.1"],
     },
   },
 };
 
-export const MODES_ATHLEAN = ["NORMAL", "BUILD", "DEFINE"];
+/* Les suites possibles après le tour 1, dans l'ordre où l'écran de choix
+   les propose — de la plus longue à l'arrêt. C'est aussi le `mode` d'une
+   séance au journal. */
+export const MODES_ATHLEAN = ["NORMAL", "BUILD", "DEFINE", "FAST", "UN_TOUR"];
+
+/* Le nom d'un mode à l'écran. Les séances d'avant F-22 gardent le leur. */
+export const NOMS_MODE = { NORMAL: "Tour complet", BUILD: "Build", DEFINE: "Define", FAST: "Fast track", UN_TOUR: "Un tour" };
+export const nomMode = (mode) => (mode ? NOMS_MODE[mode] || mode : "Tour 1");
 
 export const TITRE_CORRECTIF = { fr: "Correctif", en: "Corrective" };
 
@@ -81,29 +98,24 @@ export const TITRE_CORRECTIF = { fr: "Correctif", en: "Corrective" };
    Focus, Corrective). */
 const PHASES = {
   round1:   "Tour 1 — corps entier",
-  normal2:  "Tour 2 — corps entier",
-  build2:   "Tour 2 — force",
-  define2:  "Tour 2 — hybride",
-  finisher: "Correctif",
+  NORMAL:   "Tour 2 — corps entier",
+  BUILD:    "Tour 2 — force",
+  DEFINE:   "Tour 2 — hybride",
+  FAST:     "Tour 2 — fast track",
 };
 
 const phase = (id, label, exerciseIds) => ({ id, label, exerciseIds });
 
-/* La séance au format du spec §6 : des phases d'ids du spec. */
+/* La séance au format du spec §6 : des phases d'ids du spec. `mode` à null,
+   c'est le tour 1 seul — la séance telle qu'elle se lance, avant que la
+   suite soit choisie. Il a les mêmes exercices que UN_TOUR. */
 export function seanceAthlean(workoutId, mode) {
   const w = WORKOUTS_ATHLEAN[workoutId];
-  if (!w || !MODES_ATHLEAN.includes(mode)) return null;
-  const travail = w.groupes.flat();
-  const phases = mode === "NORMAL"
-    ? [
-        phase("round1", PHASES.round1, [...travail, w.correctif]),
-        phase("round2", PHASES.normal2, [...travail, w.correctif]),
-      ]
-    : [
-        phase("round1", PHASES.round1, travail),
-        phase("round2", mode === "BUILD" ? PHASES.build2 : PHASES.define2, w.tour2[mode]),
-        phase("finisher", PHASES.finisher, [w.correctif]),
-      ];
+  if (!w || (mode !== null && !MODES_ATHLEAN.includes(mode))) return null;
+  const tour1 = [...w.groupes.flat(), w.correctif];
+  const phases = [phase("round1", PHASES.round1, tour1)];
+  if (mode === "NORMAL") phases.push(phase("round2", PHASES.NORMAL, tour1));
+  else if (mode && mode !== "UN_TOUR") phases.push(phase("round2", PHASES[mode], w.tour2[mode]));
   return { workoutId, mode, phases };
 }
 
@@ -157,8 +169,8 @@ export const etapesEtirement = (seq) =>
 /* La composition d'une séance, telle que la montre la fiche avant de lancer :
    les six blocs du programme — trois exercices chacun, le correctif seul —,
    et pour chaque exercice le nombre de fois que la séance le joue. Sans mode
-   choisi, ce nombre est inconnu (`null`) : le programme est le même, seul le
-   deuxième tour change. */
+   — c'est le cas avant de lancer, depuis F-22 —, ce nombre est inconnu
+   (`null`) : le tour 1 est fixe, seul le deuxième tour change. */
 export function compositionAthlean(workoutId, mode = null) {
   const w = WORKOUTS_ATHLEAN[workoutId];
   if (!w) return null;
