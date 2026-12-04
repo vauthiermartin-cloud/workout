@@ -435,11 +435,13 @@ F-18 et le journal (`mode`) doivent savoir nommer une séance « un tour » ou �
 
 ---
 
-### F-23 · Progression des reps Athlean X, en graphique — statut : à envoyer
+### F-23 · Progression des reps Athlean X, en graphique — statut : Shipped (2026-12-04) — voir le Log
 
 Remplace l'idée « suivi de progression » : il y a maintenant des semaines de reps saisis.
 Revoir ses séances A et B, le nombre de reps par exercice séance après séance, sous forme de
 graphique. **Martin (2026-12-04) : un graphique par exercice, tours additionnés.** Les données existent déjà (`reps` par `sourceId`, une liste par passage).
+**Martin (2026-12-04), au lancement du ticket** : l'écran vit dans SUIVI, en section rouge, avec un
+sélecteur A / B ; les seize exercices empilés par bloc comme la fiche, on fait défiler.
 
 ---
 
@@ -1257,3 +1259,42 @@ sans mode, écran de suite (durées, fast track nommé pour A et B), récap UN T
 suite ; FAST TRACK → « TOUR 2 — FAST TRACK · 17 / 21 », TOTAL continu, `mode: "FAST"`
 sauvegardé ; au bout, récap 21 champs dont 5 au tour 2, journal en FAST. Puis B proposé en
 alternance ; tour 1 → STOP → récap « WORKOUT B · UN TOUR », 16 champs, journal en UN_TOUR.
+
+**2026-12-04 — F-23 · Progression des reps Athlean X, en graphique (fil Athlean X).** Conforme
+aux arbitrages de Martin : un graphique par exercice, tours additionnés ; placement et
+navigation tranchés au lancement du ticket (SUIVI, section rouge, A / B, tout empilé par bloc).
+- **Où** : une section « ATHLEAN X · TES REPS » dans SUIVI, entre les 8 dernières semaines et
+  le niveau, affichée seulement quand le journal Athlean X a au moins une séance. Rouge dans la
+  section seule (`univers-athlean`) ; le reste de SUIVI reste vert, comme acté en F-17.
+- **Navigation** : WORKOUT A / WORKOUT B, ouvert sur le dernier workout joué. Les seize
+  exercices rangés comme la fiche (`compositionAthlean`), clé = id du spec. Chacun : nom, id du
+  spec, dernier total en grand, écart au point précédent, courbe.
+- **Un point = une séance qui a noté l'exercice**, valeur = somme des passages, `null`
+  ignorés, un zéro saisi compté. Une séance sans reps pour l'exercice ne donne pas de point —
+  pas de zéro inventé. Abscisse au rang de la séance, pas au calendrier (« séance après
+  séance »). Ordre : la date, puis l'ordre d'écriture, comme `dernierWorkout`.
+- **Garde-fou ajouté : le nombre de passages se voit.** Point plein = deux passages notés,
+  point creux = un seul, légende en tête. Tours additionnés, un exercice joué deux fois en tour
+  complet puis une seule en fast track ou en UN_TOUR ferait sinon lire une chute de moitié
+  comme une régression. L'écart affiché reste le calcul brut.
+- **Peu de données** : un point seul se pose au centre avec sa valeur et sa date, sans ligne ;
+  des totaux égaux à mi-hauteur. Un workout sans aucun rep noté dit « aucune avec des reps
+  notés. Le récap de fin de séance les remplit. » au lieu de seize graphiques vides ; un
+  exercice jamais noté dit « PAS ENCORE NOTÉ ».
+- **Code** : logique pure dans `app/src/lib/progressionAthlean.js` (`totalPassages`,
+  `seancesDu`, `pointsDe`, `ecart`, `progressionAthlean`, `geometrie`), écran
+  `app/src/components/ProgressionAthlean.jsx` (`ProgressionAthlean`, `CourbeReps`), SVG à la
+  main, aucune dépendance ajoutée. Rien d'écrit : l'écran ne fait que lire `workout.athlean`.
+
+**Tests** (418 verts = 403 + 15, build OK). `progressionAthlean.test.js`, nouveau fichier,
+11 : somme des passages et `null` ignorés ; zéro compté, liste vide sans point ; tri par date
+puis écriture, filtre par workout ; pas de point pour une séance non notée ; écart ; six
+blocs / seize exercices ; compte des séances avec reps ; journal vide et workout inconnu ;
+géométrie à un point, à totaux égaux, à min/max. Rendu, 4 : ouverture sur le dernier workout
+joué, en rouge, B sans reps sans graphique ; A tours additionnés (26, 15, 31), points pleins et
+creux, +16, dates, 15 « PAS ENCORE NOTÉ » ; un point seul sans ligne ; workout sans séance.
+
+**Vérifié dans le navigateur**, largeur iPhone, journal de test injecté dans l'origine de
+preview puis retiré : SUIVI s'ouvre sur WORKOUT B (dernier joué) ; WORKOUT A → « 3 séances du
+workout A, 3 avec des reps » ; box squat alterné 26 → 15 (point creux, fast track) → 31, +16 ;
+un point seul centré à 38 pour le squat 1½ ; aucune erreur console.

@@ -40,6 +40,7 @@ import { BilanEntete, BilanPatterns } from "./components/Bilan.jsx";
 import { Revoir } from "./components/Revoir.jsx";
 import { ChoixMode, EntreeAthlean, RepriseAthlean, EtirementsAthlean, SaisieReps, SuiteAthlean } from "./components/Mode.jsx";
 import { ChronoAthlean } from "./components/ChronoAthlean.jsx";
+import { ProgressionAthlean } from "./components/ProgressionAthlean.jsx";
 import { MODE_PAR_DEFAUT } from "./data/modes.js";
 
 export default function App() {
@@ -1070,6 +1071,10 @@ export default function App() {
             <div style={{ display:"flex", gap:6, marginBottom:32 }}>
               {weeks.map((w, i) => <div key={i} style={{ flex:1, textAlign:"center", fontFamily:MONO, fontSize:8, color:C.ash }}>{w.label}</div>)}
             </div>
+
+            {/* La progression d'Athlean X (F-23), seulement quand il y a des
+                séances Athlean X à montrer. */}
+            {athlean.length > 0 && <ProgressionAthlean entrees={athlean} />}
 
             <Label>NIVEAU</Label>
             <div style={{ display:"flex", gap:6, marginBottom:8 }}>
